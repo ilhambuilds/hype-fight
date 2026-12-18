@@ -76,7 +76,7 @@ h1, h2, h3 { letter-spacing: 0.02em; }
 .press-start { font-size: clamp(9px, 1.2vmin + 4px, 14px); }
 
 /* ---------- framed panels: square pixel frames ---------- */
-img.portrait.title-foxy, img.portrait.winner-img, .vs-side img.portrait {
+img.portrait.winner-img, .vs-side img.portrait {
   border: var(--px) solid var(--pink);
   box-shadow: 0 0 0 var(--px) var(--ink), 0 0 0 calc(var(--px) * 2) var(--white), calc(var(--px) * 3) calc(var(--px) * 3) 0 calc(var(--px) * 2) var(--ink);
 }
@@ -813,4 +813,31 @@ body.net-watcher #touch-controls, body.booth-watcher #touch-controls { display: 
 body.platform-phone .title-side .press-start { display: none; }
 @media (orientation: landscape) and (max-height: 430px) {
   .platform-note { font-size: 7px; line-height: 1.35; }
+}
+
+
+/* ---------- text-only title (2026-12-18) ---------- */
+/* Ilham removed the FOXY picture from the menu/title only. FOXY remains in
+   gameplay, roster/select, VS, winner, cards and booth surfaces. The freed
+   space centres one wider HYPE FIGHT wordmark + menu column. */
+.title-layout {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  max-width: 760px;
+}
+.title-side {
+  max-width: min(620px, 100%);
+  gap: clamp(10px, 2.4vmin, 22px);
+}
+.title-side .logo { font-size: clamp(52px, 12vmin, 96px); }
+.title-side .menu { gap: clamp(7px, 1.5vmin, 13px); }
+@media (orientation: portrait) {
+  .title-layout { grid-template-rows: 1fr; align-items: center; }
+  .title-side { max-width: min(520px, 100%); }
+  .title-side .logo { font-size: clamp(54px, 17vw, 84px); }
+}
+@media (orientation: landscape) and (max-height: 460px) {
+  .title-side { max-width: min(560px, 92vw); gap: 4px; }
+  .title-side .logo { font-size: clamp(30px, 10vmin, 42px); line-height: 1.02; }
+  .title-side .menu { gap: 4px; }
 }

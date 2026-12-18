@@ -72,7 +72,7 @@ Phone detection is a coarse pointer with a short screen side of 600px or less, s
 - Playable prototype: built with the AI bot inside Bash.tv
 - Roster artwork, character sprite sheets, and FOXY announcer voice lines: created with Muse
 - JetBrains WebStorm 2026.3.1: used 2026-12-18 to open and inspect the integrated project. Early sessions ran in trial mode; later work continued after Ilham reactivated his licence (trial badge gone, no licence code recorded).
-- Stadium and NEON ARCADE arena polish, booth QR-room KOTH and analog touch controls: implemented by Muse, verified headless with local server end-to-end checks and screenshots in docs/shots/, with the full test suite run in the WebStorm terminal (167/167 after the platform-matrix fix). Physical two-phone, camera-scan, hotspot and Infinix thumb-feel playtests are still pending.
+- Stadium and NEON ARCADE arena polish, booth QR-room KOTH and analog touch controls: implemented by Muse, verified headless with local server end-to-end checks and screenshots in docs/shots/, with the full test suite run in the WebStorm terminal (169/169 after the text-only title fix). Physical two-phone, camera-scan, hotspot and Infinix thumb-feel playtests are still pending.
 - Junie and Claude were not used for Hype Fight.
 
 See [docs/WORKFLOW.md](docs/WORKFLOW.md) for the honest workflow record and [docs/ASSETS.md](docs/ASSETS.md) for the asset inventory.

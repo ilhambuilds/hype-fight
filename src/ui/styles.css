@@ -88,18 +88,16 @@ html, body {
 }
 
 img.portrait { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; -webkit-user-drag: none; pointer-events: none; image-rendering: pixelated; }
-.title-art, .winner-art { display: flex; align-items: center; justify-content: center; }
+.winner-art { display: flex; align-items: center; justify-content: center; }
 .vs-side { justify-content: center; }
 /* roster art shown as a framed arcade fighter card, always whole */
-img.portrait.title-foxy, img.portrait.winner-img, .vs-side img.portrait {
+img.portrait.winner-img, .vs-side img.portrait {
   width: auto; height: auto; max-width: 100%; max-height: 100%; min-height: 0;
   border: 3px solid var(--pink); border-radius: 18px;
   box-shadow: 0 0 0 4px var(--ink), 0 0 26px rgba(255, 62, 165, 0.55), 0 0 60px rgba(40, 220, 255, 0.25);
 }
 .vs-side.p2 img, .winner-img.p2 { border-color: var(--cyan); box-shadow: 0 0 0 4px var(--ink), 0 0 26px rgba(40, 220, 255, 0.6); }
 .vs-side img { flex: 0 1 auto; }
-.title-foxy { position: relative; z-index: 1; transform-origin: 50% 100%; animation: foxyBounce 1.1s ease-in-out infinite; }
-@keyframes foxyBounce { 0%, 100% { transform: translateY(0) scale(1, 1); } 45% { transform: translateY(-2.5%) scale(0.985, 1.015); } 55% { transform: translateY(-2.5%) scale(0.985, 1.015); } }
 .winner-img { animation: winHop 0.7s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes winHop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3%); } }
 .side-panel.locked img.portrait { animation: lockPop 0.35s cubic-bezier(.3, 1.8, .5, 1); }
@@ -184,7 +182,6 @@ body.touch .btn small.touch-only { display: block !important; }
   width: 100%;
   margin: 0 auto;
 }
-.title-art { position: relative; height: 100%; min-height: 0; max-height: 92vh; }
 
 .spotlight {
   position: absolute;
@@ -226,7 +223,6 @@ body.touch .btn small.touch-only { display: block !important; }
 
 @media (orientation: portrait) {
   .title-layout { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
-  .title-art { width: 100%; max-height: none; }
 }
 
 /* ---------- character select ---------- */
