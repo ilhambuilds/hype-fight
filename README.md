@@ -16,12 +16,12 @@ Spectator combo counter (HYPE/HOT/BLAZING/LEGEND) with combo damage and a BEST C
 
 ## Current status
 
-Prototype. A playable Bash/Cerry prototype is available here:
+Prototype, public repository: https://github.com/ilhambuilds/hype-fight
 
-- Prototype preview: https://3000-03hfl0xpgis1ctush8d092fu1.proxy.onbash.tv/
-- Bash Space: https://bash.tv/chat/03hfl0xpgis1ctush8d092fu1
+- Static preview (UI/playtest only; booth QR rooms need the local server): https://hype-fight-preview.pages.dev/
+- Bash.tv Space: https://bash.tv/chat/03hfl0xpgis1ctush8d092fu1
 
-The final game source is integrated in this repository locally (booth QR-room KOTH queue, operator panel, offline leaderboard, QR winner card, phone-vs-phone server) and is awaiting Ilham's playtest before any GitHub push. Run locally with `npm start`, test with `npm test` (156 tests).
+The game source in this repository includes booth QR-room KOTH queue, hidden operator panel, offline leaderboard, QR winner card and phone-vs-phone server. Run locally with `npm start`, test with `npm test` (156 tests).
 
 ## Booth QR KOTH
 
@@ -54,10 +54,10 @@ Player 2:
 ## How it was made
 
 - Concept, direction, playtesting, and final decisions: Ilham
-- Playable prototype: built with Cerry in Bash
+- Playable prototype: built with the AI bot inside Bash.tv
 - Roster artwork, character sprite sheets, and FOXY announcer voice lines: created with Muse
 - JetBrains WebStorm 2026.3.1: used 2026-12-18 to open and inspect the integrated project. Early sessions ran in trial mode; later work continued after Ilham reactivated his licence (trial badge gone, no licence code recorded).
-- Stadium and NEON ARCADE arena polish, booth QR-room KOTH and analog touch controls: implemented by Muse, verified headless with local server end-to-end checks and screenshots in docs/shots/, with the full test suite run in the WebStorm terminal. Physical two-phone, camera-scan, hotspot and Infinix thumb-feel playtests are still pending.
+- Stadium and NEON ARCADE arena polish, booth QR-room KOTH and analog touch controls: implemented by Muse, verified headless with local server end-to-end checks and screenshots in docs/shots/, with the full test suite run in the WebStorm terminal (156/156 after the analog.js stray-line fix). Physical two-phone, camera-scan, hotspot and Infinix thumb-feel playtests are still pending.
 - Junie and Claude were not used for Hype Fight.
 
 See [docs/WORKFLOW.md](docs/WORKFLOW.md) for the honest workflow record and [docs/ASSETS.md](docs/ASSETS.md) for the asset inventory.

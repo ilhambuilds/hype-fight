@@ -1,4 +1,3 @@
-WORKFLOW.md
 // Virtual analog stick math (DOM-free, unit tested).
 // The stick only translates thumb direction into the existing held actions:
 // left/right walk, up jumps and down blocks. Gameplay semantics do not change.
