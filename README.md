@@ -49,7 +49,7 @@ Player 2:
 - `L` — kick
 - `;` — skill (needs half a HYPE meter)
 
-`Esc` or tapping the timer pauses. Touch uses a generic gamepad layout: left analog stick moves (up jumps, down blocks), right truly round 1:1 face buttons are triangle PUNCH, circle KICK, square BLOCK and cross JUMP (46x46px landscape, 58x58px portrait, 44x44px in local 2P), with a big yellow SKILL trigger. The stick and action buttons support multi-touch. Portrait touch fights use a dynamic camera that zooms toward both fighters above the control deck, with HP, timer, skill meters and combo in a full-width HUD plate. Gamepad: A punch, B kick, Y skill. Hits and blocks fill the HYPE meter; skills can be blocked and opposing skills clash and cancel.
+`Esc` or tapping the timer pauses. Touch uses a generic gamepad layout: left analog stick moves (up jumps, down blocks), right truly round 1:1 face buttons are triangle PUNCH, circle KICK, square BLOCK and cross JUMP (46x46px landscape, 58x58px portrait, 44x44px in local 2P), with a compact yellow SKILL trigger (50x92px landscape, 46x88px in local 2P, kept below the ring). The stick and action buttons support multi-touch. Portrait touch fights use a dynamic camera that zooms toward both fighters above the control deck, with HP, timer, skill meters and combo in a full-width HUD plate. Gamepad: A punch, B kick, Y skill. Hits and blocks fill the HYPE meter; skills can be blocked and opposing skills clash and cancel.
 
 ## How it was made
 
@@ -57,7 +57,7 @@ Player 2:
 - Playable prototype: built with the AI bot inside Bash.tv
 - Roster artwork, character sprite sheets, and FOXY announcer voice lines: created with Muse
 - JetBrains WebStorm 2026.3.1: used 2026-12-18 to open and inspect the integrated project. Early sessions ran in trial mode; later work continued after Ilham reactivated his licence (trial badge gone, no licence code recorded).
-- Stadium and NEON ARCADE arena polish, booth QR-room KOTH and analog touch controls: implemented by Muse, verified headless with local server end-to-end checks and screenshots in docs/shots/, with the full test suite run in the WebStorm terminal (161/161 after the round-button and portrait-camera fix). Physical two-phone, camera-scan, hotspot and Infinix thumb-feel playtests are still pending.
+- Stadium and NEON ARCADE arena polish, booth QR-room KOTH and analog touch controls: implemented by Muse, verified headless with local server end-to-end checks and screenshots in docs/shots/, with the full test suite run in the WebStorm terminal (162/162 after the compact landscape SKILL fix). Physical two-phone, camera-scan, hotspot and Infinix thumb-feel playtests are still pending.
 - Junie and Claude were not used for Hype Fight.
 
 See [docs/WORKFLOW.md](docs/WORKFLOW.md) for the honest workflow record and [docs/ASSETS.md](docs/ASSETS.md) for the asset inventory.

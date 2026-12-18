@@ -717,9 +717,9 @@ body.net-watcher #touch-controls, body.booth-watcher #touch-controls { display: 
   .face-btn:not(.face-skill) { width: 46px; height: 46px; padding: 2px 0; gap: 0; }
   .face-btn:not(.face-skill) svg { width: 16px; height: 16px; }
   .face-btn:not(.face-skill) .face-label { font-size: 8px; line-height: 1.15; }
-  .face-skill { width: 56px; height: 142px; border-radius: 22px !important; flex-direction: column; gap: 5px; }
-  .face-skill .face-icon { font-size: 24px; }
-  .face-skill .face-label { font-size: 10px; }
+  .face-skill { width: 50px; height: 92px; align-self: end; justify-self: center; border-radius: 18px !important; flex-direction: column; gap: 3px; }
+  .face-skill .face-icon { font-size: 20px; }
+  .face-skill .face-label { font-size: 9.5px; }
   body.two-player .analog-stick { width: 88px; height: 88px; }
   body.two-player .analog-cap { width: 44px; height: 44px; }
   body.two-player .face-cluster {
@@ -729,7 +729,7 @@ body.net-watcher #touch-controls, body.booth-watcher #touch-controls { display: 
   }
   body.two-player .face-btn:not(.face-skill) { width: 44px; height: 44px; }
   body.two-player .face-btn:not(.face-skill) .face-label { font-size: 7.5px; }
-  body.two-player .face-skill { width: 52px; height: 136px; }
+  body.two-player .face-skill { width: 46px; height: 88px; }
 }
 @media (orientation: landscape) and (max-width: 720px) {
   .analog-stick { width: 92px; height: 92px; }
