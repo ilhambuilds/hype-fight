@@ -2,7 +2,7 @@
 // On first visit it stores every game file, so the game then runs with no
 // internet: Android "install app", booth PCs, kiosks. Online it always loads
 // the newest files and refreshes the stored copy.
-const VERSION = '95991db77669';
+const VERSION = '801054997d94';
 const CACHE = `hypefight-${VERSION}`;
 const FILES = [
   "assets/fonts/OFL-PressStart2P.txt",
@@ -97,6 +97,7 @@ const FILES = [
   "src/game/initial-card.js",
   "src/game/layout.js",
   "src/game/operator-commands.js",
+  "src/game/platform.js",
   "src/game/select-state.js",
   "src/game/settings.js",
   "src/game/theme-pref.js",

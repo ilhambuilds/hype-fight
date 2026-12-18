@@ -32,9 +32,9 @@
         <h1 class="logo"><span class="logo-hype">HYPE</span><span class="logo-fight">FIGHT</span></h1>
         <nav class="menu" data-menu>
           <button class="btn btn-pink" data-action="mode-cpu">VS CPU<small>CPU <span id="cpu-difficulty-label">NORMAL</span></small></button>
-          <button class="btn btn-cyan" data-action="mode-versus">2 PLAYERS<small class="touch-only">same screen</small></button>
-          <button class="btn btn-cyan net-btn" data-action="room">PHONE VS PHONE<small>scan a QR</small></button>
-          <button class="btn btn-yellow" data-action="booth">BOOTH MODE<small>king of the hill</small></button>
+          <button class="btn btn-cyan" data-action="mode-versus">2 PLAYERS<small>PC ONLY · same screen</small></button>
+          <button class="btn btn-cyan net-btn" data-action="room">PHONE VS PHONE<small>QR · own controls</small></button>
+          <button class="btn btn-yellow" data-action="booth"><span id="booth-mode-label">BOOTH MODE</span><small id="booth-mode-note">BOOTH QR · king of the hill</small></button>
           <div class="menu-row menu-row-4">
             <button class="btn btn-small btn-ghost" data-action="leaderboard">LEADERBOARD</button>
             <button class="btn btn-small btn-ghost" data-action="mode-training">TRAINING<small>combo trials</small></button>
@@ -43,11 +43,12 @@
           </div>
           <div class="menu-row menu-row-4">
             <button class="btn btn-small btn-ghost arena-btn" data-action="arena">ARENA<small id="arena-name">NEON BOOTH</small></button>
-            <button class="btn btn-small btn-ghost" data-action="booth-tools">BOOTH TOOLS<small>queue · board · card</small></button>
+            <button class="btn btn-small btn-ghost" data-action="booth-tools">BOOTH TOOLS<small>BOOTH · queue · board</small></button>
             <button class="btn btn-small btn-ghost" data-action="settings">SETTINGS<small>cpu · sound · access</small></button>
-            <button class="btn btn-small btn-ghost pads-btn" data-action="controllers">GAMEPADS<small><span id="pads-count">0/2</span> ready</small></button>
+            <button class="btn btn-small btn-ghost pads-btn" data-action="controllers">GAMEPADS<small>PC · <span id="pads-count">0/2</span> ready</small></button>
           </div>
         </nav>
+        <p class="platform-note" id="platform-note" role="status"></p>
         <p class="press-start keys-only">PRESS <kbd>F</kbd> TO START</p>
       </div>
     </div>
@@ -451,7 +452,7 @@
         </div>
       </div>
       <p class="help-note touch-only">Left thumb: analog stick moves, push up to jump, push down to block. Right thumb: triangle PUNCH, circle KICK, square BLOCK, cross JUMP, big yellow SKILL. Hold the stick and tap actions at the same time.</p>
-      <p class="help-note touch-only">BOOTH and PHONE VS PHONE: each phone shows only your own analog stick and buttons. Local 2 PLAYERS fallback keeps one compact set per half.</p>
+      <p class="help-note touch-only">BOOTH and PHONE VS PHONE: each phone shows only your own analog stick and buttons. 2 PLAYERS same screen is PC only (keyboard/gamepad); on phones use PHONE VS PHONE QR or BOOTH MODE QR so each player gets one full control set.</p>
       <p class="help-note">Gamepad or arcade stick: pad 1 is P1, pad 2 is P2. Stick moves, up jumps, down blocks · A punch · B kick · Y skill · START pause.</p>
       <p class="help-note keys-only">Hold block while facing your rival. <kbd>Esc</kbd> pauses.</p>
       <p class="help-note">SKILL: hits and blocks fill your HYPE meter. Half a bar casts your fighter skill, every fighter skill looks different. Skills can be blocked, and opposing skills clash and cancel.</p>

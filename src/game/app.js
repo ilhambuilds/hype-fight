@@ -24,6 +24,7 @@ import { RoomScreen } from '../net/room-screen.js';
 import { loadLinkContext } from '../ui/app-link.js';
 import { Lockstep } from '../net/lockstep.js';
 import { loadThemeId, saveThemeId } from './theme-pref.js';
+import { canSameScreenVersus, detectPlatform, platformNote } from './platform.js';
 import { linesForBoothStart } from '../audio/announcer-lines.js';
 import { FightScene } from './fight-scene.js';
 import { computeStageLayout } from './layout.js';
@@ -57,6 +58,7 @@ export class App {
     this.time = 0;
     this.insets = window.bash?.safeArea?.insets ?? { top: 0, right: 0, bottom: 0, left: 0 };
     this.touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    this.platform = detectPlatform({ coarsePointer: this.touch, width: window.innerWidth, height: window.innerHeight });
     this.settings = loadSettings(undefined, window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
     this.arena.setSettings(this.settings); // stands respect reduce motion / LOW from the title screen on
 
@@ -131,11 +133,12 @@ export class App {
     this.bindTouchControls();
     this.bindInputModeDetection();
     window.bash?.safeArea?.onChange((next) => (this.insets = next));
-    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('resize', () => { this.updatePlatform(); this.resize(); });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.screen === 'fight' && !this.demo && !this.linked && this.mode !== 'net') this.pause();
     });
     this.setTouchMode(this.touch);
+    this.updatePlatform();
     this.resize();
     this.showScreen('title');
     const params = new URLSearchParams(location.search);
@@ -149,6 +152,11 @@ export class App {
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return;
       if (['title', 'booth', 'leaderboard'].includes(this.screen)) this.runAction('operator');
     });
+    // Deep links cannot bypass the platform matrix: same-screen 2P is PC only.
+    if (this.platform === 'phone' && ['versus', '2p', '2players', 'local'].includes((params.get('mode') || '').toLowerCase())) {
+      this.showScreen('title');
+      this.updatePlatform('2 PLAYERS same screen is PC only. Use PHONE VS PHONE QR or BOOTH MODE QR on this phone.');
+    }
     const roomCode = params.get('room');
     if (roomCode && !this.linked) this.room.open(roomCode, params.has('booth'));
     this.last = performance.now();
@@ -176,6 +184,47 @@ export class App {
   setTouchMode(on) { return setTouchModeImpl(this, on); }
 
   // ---------- screens ----------
+
+  updatePlatform(note = null) {
+    this.platform = detectPlatform({
+      coarsePointer: window.matchMedia?.('(pointer: coarse)').matches ?? this.touch,
+      width: window.innerWidth,
+      height: window.innerHeight,
+    });
+    const phone = this.platform === 'phone';
+    this.doc.body.classList.toggle('platform-phone', phone);
+    this.doc.body.classList.toggle('platform-pc', !phone);
+    this.doc.body.dataset.platform = this.platform;
+    const setDisabled = (action, disabled, title) => {
+      const btn = this.doc.querySelector(`[data-action="${action}"]`);
+      if (!btn) return;
+      btn.disabled = disabled;
+      btn.setAttribute('aria-disabled', String(disabled));
+      if (title) btn.title = title;
+      else btn.removeAttribute('title');
+    };
+    setDisabled('mode-versus', phone, phone ? 'PC only: use PHONE VS PHONE QR or BOOTH MODE QR on a phone' : '');
+    setDisabled('booth-tools', phone, phone ? 'Booth big-screen tools; phones join with the booth QR' : '');
+    setDisabled('controllers', phone, phone ? 'PC keyboard/gamepad setup' : '');
+    const boothLabel = this.doc.getElementById('booth-mode-label');
+    const boothNote = this.doc.getElementById('booth-mode-note');
+    if (boothLabel) boothLabel.textContent = phone ? 'BOOTH MODE QR' : 'BOOTH MODE';
+    if (boothNote) boothNote.textContent = phone ? 'scan big-screen QR · own controls' : 'BOOTH QR · king of the hill';
+    const el = this.doc.getElementById('platform-note');
+    if (el) el.textContent = note || platformNote(this.platform);
+    return this.platform;
+  }
+
+  guardSameScreenVersus() {
+    this.updatePlatform();
+    if (canSameScreenVersus(this.platform)) return true;
+    this.scene = null;
+    this.mode = 'cpu';
+    this.doc.body.classList.remove('two-player');
+    this.showScreen('title');
+    this.updatePlatform('2 PLAYERS same screen is PC only. Use PHONE VS PHONE QR or BOOTH MODE QR on this phone.');
+    return false;
+  }
 
   showScreen(name) {
     if (name === 'title' && this.linked) {
@@ -329,6 +378,7 @@ export class App {
   }
 
   openSelect(mode, previous = null, labels = null) {
+    if (mode === 'versus' && !this.guardSameScreenVersus()) return false;
     if (!labels) this.boothMatch = null;
     this.mode = mode;
     this.doc.body.classList.toggle('training', mode === 'training');
@@ -360,6 +410,7 @@ export class App {
   }
 
   startFight(picks, labels = null) {
+    if (this.mode === 'versus' && !this.guardSameScreenVersus()) return false;
     clearTimeout(this.vsTimer);
     if (this.mode !== 'demo' && this.demo) {
       const mode = this.mode;

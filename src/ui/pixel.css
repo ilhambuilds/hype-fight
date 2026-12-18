@@ -797,3 +797,20 @@ body.net-watcher #touch-controls, body.booth-watcher #touch-controls { display: 
   .winner-art { padding-bottom: 16px; }
   .winner-side { gap: 8px; }
 }
+
+/* ---------- platform matrix (2026-12-18) ---------- */
+/* Phone: VS CPU/training one control set, QR modes own controls.
+   PC: same-screen 2 PLAYERS, gamepads, booth big screen/tools. */
+.platform-note {
+  margin: 0; max-width: 100%; text-align: center; color: #9fd8ff;
+  font-size: clamp(7px, 1.5vmin, 10px); line-height: 1.55; letter-spacing: .02em;
+}
+.btn:disabled {
+  opacity: .42; filter: grayscale(.75); cursor: not-allowed;
+  box-shadow: 0 3px 0 rgba(0,0,0,.55) !important; transform: none !important;
+}
+.btn:disabled small { color: #ffd166; }
+body.platform-phone .title-side .press-start { display: none; }
+@media (orientation: landscape) and (max-height: 430px) {
+  .platform-note { font-size: 7px; line-height: 1.35; }
+}

@@ -51,13 +51,28 @@ Player 2:
 
 `Esc` or tapping the timer pauses. Touch uses a generic gamepad layout: left analog stick moves (up jumps, down blocks), right truly round 1:1 face buttons are triangle PUNCH, circle KICK, square BLOCK and cross JUMP (46x46px landscape, 58x58px portrait, 44x44px in local 2P), with a compact yellow SKILL trigger (50x92px landscape, 46x88px in local 2P, kept below the ring). The stick and action buttons support multi-touch. Portrait touch fights use a dynamic camera that zooms toward both fighters above the control deck, with HP, timer, skill meters and combo in a full-width HUD plate. Gamepad: A punch, B kick, Y skill. Hits and blocks fill the HYPE meter; skills can be blocked and opposing skills clash and cancel.
 
+## Platform matrix
+
+| Feature | PC / desktop | Phone | Booth |
+| --- | --- | --- | --- |
+| VS CPU | yes | yes, one touch set | attract/demo on big screen |
+| 2 PLAYERS same screen | yes, keyboard/gamepads | **PC ONLY**, disabled | operator local fallback only on booth PC |
+| Training | yes | yes, one touch set | — |
+| PHONE VS PHONE | create/watch room | QR join, own controls | — |
+| BOOTH MODE | big-screen KOTH queue/champion/streak | QR join, own controls | QR room for two phones, spectator board |
+| Leaderboard / Initial Card / Arena / Settings | yes | yes, compact | leaderboard/board on big screen |
+| Booth Tools / Gamepads | yes | disabled with explanation | tools on big screen; operator hidden by O key or `?operator=1` |
+| Queue removal / CSV | operator only | not public | operator only |
+
+Phone detection is a coarse pointer with a short screen side of 600px or less, so portrait and landscape phones are both covered while a large touchscreen laptop keeps the PC matrix. Deep links such as `?mode=versus` cannot bypass the phone guard.
+
 ## How it was made
 
 - Concept, direction, playtesting, and final decisions: Ilham
 - Playable prototype: built with the AI bot inside Bash.tv
 - Roster artwork, character sprite sheets, and FOXY announcer voice lines: created with Muse
 - JetBrains WebStorm 2026.3.1: used 2026-12-18 to open and inspect the integrated project. Early sessions ran in trial mode; later work continued after Ilham reactivated his licence (trial badge gone, no licence code recorded).
-- Stadium and NEON ARCADE arena polish, booth QR-room KOTH and analog touch controls: implemented by Muse, verified headless with local server end-to-end checks and screenshots in docs/shots/, with the full test suite run in the WebStorm terminal (162/162 after the compact landscape SKILL fix). Physical two-phone, camera-scan, hotspot and Infinix thumb-feel playtests are still pending.
+- Stadium and NEON ARCADE arena polish, booth QR-room KOTH and analog touch controls: implemented by Muse, verified headless with local server end-to-end checks and screenshots in docs/shots/, with the full test suite run in the WebStorm terminal (167/167 after the platform-matrix fix). Physical two-phone, camera-scan, hotspot and Infinix thumb-feel playtests are still pending.
 - Junie and Claude were not used for Hype Fight.
 
 See [docs/WORKFLOW.md](docs/WORKFLOW.md) for the honest workflow record and [docs/ASSETS.md](docs/ASSETS.md) for the asset inventory.

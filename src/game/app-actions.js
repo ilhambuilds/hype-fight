@@ -12,13 +12,14 @@ export function runAction(app, action, btn = null) {
       app.openModal('modal-arena');
     },
     controllers: () => {
+      if (app.platform === 'phone') return app.updatePlatform('GAMEPADS are PC setup. This phone uses its own touch controls.');
       app.renderPads(true);
       app.openModal('modal-pads');
     },
     cards: () => app.openCards(),
     'initial-card': () => app.openInitialCard(),
     'initial-fighter': () => app.pickInitialFighter(btn?.dataset.fighter),
-    'booth-tools': () => app.openModal('modal-booth-tools'),
+    'booth-tools': () => { if (app.platform === 'phone') return app.updatePlatform('BOOTH TOOLS live on the booth big screen. Phones join with the booth QR.'); app.openModal('modal-booth-tools'); },
     queue: () => { app.closeModal(); app.openBooth(); setTimeout(() => app.doc.getElementById('join-name')?.focus(), 50); },
     board: () => { app.closeModal(); app.openSpectatorBoard(); },
     room: () => app.room.open(),
@@ -36,7 +37,7 @@ export function runAction(app, action, btn = null) {
     'csv-matches': () => downloadText(`hypefight-matches-${stamp()}.csv`, historyToCsv(app.booth.history)),
     'pick-arena': () => app.setArenaTheme(btn?.dataset.theme),
     'mode-cpu': () => app.openSelect('cpu'),
-    'mode-versus': () => app.openSelect('versus'),
+    'mode-versus': () => app.guardSameScreenVersus() && app.openSelect('versus'),
     'mode-training': () => app.openSelect('training'),
     'training-reset': () => app.resetTraining(),
     'training-select': () => app.changeTrainingFighter(),
@@ -72,7 +73,15 @@ export function runAction(app, action, btn = null) {
         app.openBooth();
       } else app.showScreen('title');
     },
-    booth: () => app.openBooth(),
+    booth: () => {
+      if (app.platform === 'phone') {
+        app.room.open();
+        app.doc.getElementById('room-title').textContent = 'BOOTH MODE QR';
+        app.room.error('Scan the QR on the booth big screen, or enter its 4-letter room code. Your phone keeps one full control set.');
+        return;
+      }
+      app.openBooth();
+    },
     'booth-start': () => app.startBoothMatch(),
     'booth-next': () => (app.boothNet && app.netSide === -1 ? app.advanceBoothAfterWinner() : app.openBooth()),
     leaderboard: () => { app.closeModal(); app.openLeaderboard(); },
@@ -95,7 +104,7 @@ export function runAction(app, action, btn = null) {
       app.closeModal();
     },
     'op-force-end': () => app.forceEndBooth(),
-    'op-local-fallback': () => { app.closeModal(); app.startLocalFallbackBoothMatch(); },
+    'op-local-fallback': () => { if (!app.guardSameScreenVersus()) return; app.closeModal(); app.startLocalFallbackBoothMatch(); },
     'op-skip': () => app.booth.skipNext(),
     'op-clear-queue': () => app.booth.clearQueue(),
     'op-reset-champ': () => app.booth.resetChampion(),
