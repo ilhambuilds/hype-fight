@@ -1,5 +1,12 @@
 # HYPE FIGHT
 
+> **Status (2026-12-19)**
+> - Zero setup: static preview and ZERO-SETUP LOCAL KOTH on one PC screen work from https://hype-fight-preview.pages.dev/
+> - Needs local server: QR phone rooms require `npm start` on the booth laptop plus both phones on the same hotspot/Wi-Fi
+> - Physically tested: Ilham's Infinix portrait screenshots and playtest feedback drove the portrait/platform fixes
+> - Not yet proven: two real phones, real QR camera scan, hotspot/firewall, gamepad, booth audio, long booth session
+> - Tests: `npm test` 171/171 pass; public repo https://github.com/ilhambuilds/hype-fight ; Devpost not submitted yet
+
 A retro arcade 2D fighting game prototype for a Cloud9 x JetBrains Category 3 event booth.
 
 Two players pick a fighter and duel in short, spectator-friendly matches: best of three rounds, a 60-second timer, HP bars, round pips, KO announcements, a winner screen, and rematch. A CPU opponent is included for solo booth play, plus a HYPE meter skill for every fighter (half a bar per cast, each skill a different projectile effect), five arenas (NEON BOOTH, CLOUD NINE SKY, CYBER GYM, NEON RING and NEON ARCADE) with tiered crowd stands, floodlights, fan flags/signs/lightsticks, LED ribbons and confetti on big moments (the crowd moves in tidy synchronized blocks, never at random), a TRAINING COMBO mode with five combo trials against a dummy that never attacks (clean hits only, 3 seconds between hits, infinite timer, pause-menu reset/change fighter), with easy/normal/hard CPU levels, reduce-motion and colorblind-HP accessibility settings, separate SOUND (effects + FOXY announcer) and MUSIC (background loop) toggles for booth audio control, and an auto/full/low performance mode for weak phones (SETTINGS on the title screen, saved on the device).
@@ -71,8 +78,8 @@ Phone detection is a coarse pointer with a short screen side of 600px or less, s
 - Concept, direction, playtesting, and final decisions: Ilham
 - Playable prototype: built with the AI bot inside Bash.tv
 - Roster artwork, character sprite sheets, and FOXY announcer voice lines: created with Muse
-- JetBrains WebStorm 2026.3.1: used 2026-12-18 to open and inspect the integrated project. Early sessions ran in trial mode; later work continued after Ilham reactivated his licence (trial badge gone, no licence code recorded).
-- Stadium and NEON ARCADE arena polish, booth QR-room KOTH and analog touch controls: implemented by Muse, verified headless with local server end-to-end checks and screenshots in docs/shots/, with the full test suite run in the WebStorm terminal (169/169 after the text-only title fix). Physical two-phone, camera-scan, hotspot and Infinix thumb-feel playtests are still pending.
+- JetBrains WebStorm 2026.3.1: used 2026-12-18 to open, inspect, test and commit the integrated project. Some sessions ran with Ilham's licence active; after a VM replacement the activation was lost and later sessions honestly ran in trial mode, with reactivation still pending (no licence code recorded).
+- Stadium and NEON ARCADE arena polish, booth QR-room KOTH and analog touch controls: implemented by Muse, verified headless with local server end-to-end checks and screenshots in docs/shots/, with the full test suite run in the WebStorm terminal (171/171 current). Physical two-phone, camera-scan, hotspot and Infinix thumb-feel playtests are still pending.
 - Junie and Claude were not used for Hype Fight.
 
 See [docs/WORKFLOW.md](docs/WORKFLOW.md) for the honest workflow record and [docs/ASSETS.md](docs/ASSETS.md) for the asset inventory.
