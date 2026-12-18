@@ -15,6 +15,7 @@ import { linesForMatchEvent } from '../audio/announcer-lines.js';
 import { playSfx } from '../audio/sfx.js';
 import { fighterSay, loadFighterClips } from '../audio/fighter-voice.js';
 import { EMPTY_INPUT, resetFighterForRound } from '../core/fighter.js';
+import { portraitCameraTarget } from './layout.js';
 import {
   createTrainingState,
   currentTrainingTrial,
@@ -63,6 +64,7 @@ export class FightScene {
       : null;
     this.cpu1 = this.mode === 'demo' ? new CpuController() : null; // attract demo: CPU vs CPU
     this.effects.clear();
+    this.camera = null; // portrait touch camera, snapped on first draw
     this.hud.reset(this.match, this.labels);
     this.prev = this.match.fighters.map((f) => ({ y: f.y, state: f.state }));
     this.input.clearPressed();
@@ -246,8 +248,47 @@ export class FightScene {
     return this.match.phase === 'fighting' ? Math.max(0, 1 - minHp) * 0.8 : 0.9;
   }
 
-  /** Draw everything in stage coordinates (the caller applies the layout transform). */
-  draw(ctx) {
+  /**
+   * Portrait touch fights draw in screen pixels: a smoothed camera zooms the
+   * world toward both fighters inside the viewport above the control deck,
+   * then the HUD plate is drawn full-width so it never crops. Every other
+   * view keeps the stage-coordinate transform applied by the caller.
+   */
+  draw(ctx, layout = null) {
+    if (layout?.portrait && layout.touch) {
+      const camera = this.portraitCamera(layout);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(layout.x, layout.y, layout.w, layout.viewportH);
+      ctx.clip();
+      ctx.translate(layout.x + layout.w / 2, layout.y + layout.viewportH / 2);
+      ctx.scale(layout.scale * camera.zoom, layout.scale * camera.zoom);
+      ctx.translate(-camera.cx, -camera.cy);
+      this.drawWorld(ctx);
+      ctx.restore();
+      this.hud.drawPortrait(ctx, this.match, this.time, layout);
+      if (this.training) this.drawTrainingPanelPortrait(ctx, layout);
+      return;
+    }
+    this.drawWorld(ctx);
+    this.hud.draw(ctx, this.match, this.time);
+    if (this.training) this.drawTrainingPanel(ctx);
+  }
+
+  portraitCamera(layout) {
+    const target = portraitCameraTarget(layout, this.match.fighters);
+    if (!this.camera || this.settings.reduceMotion) {
+      this.camera = { zoom: target.zoom, cx: target.cx, cy: target.cy };
+    } else {
+      const k = 0.14;
+      this.camera.zoom += (target.zoom - this.camera.zoom) * k;
+      this.camera.cx += (target.cx - this.camera.cx) * k;
+      this.camera.cy += (target.cy - this.camera.cy) * k;
+    }
+    return this.camera;
+  }
+
+  drawWorld(ctx) {
     const shake = this.effects.shakeOffset();
     ctx.save();
     ctx.translate(shake.x, shake.y);
@@ -270,9 +311,6 @@ export class FightScene {
     this.effects.draw(ctx);
     if (this.net && this.net.side >= 0 && this.time < 300) this.drawYouMarker(ctx, this.match.fighters[this.net.side]);
     ctx.restore();
-
-    this.hud.draw(ctx, this.match, this.time);
-    if (this.training) this.drawTrainingPanel(ctx);
   }
 }
 
@@ -362,6 +400,59 @@ FightScene.prototype.drawTrainingPanel = function drawTrainingPanel(ctx) {
   ctx.fillStyle = '#ffe14a';
   ctx.textAlign = 'center';
   ctx.fillText(message, STAGE.width / 2, y + 96);
+  ctx.restore();
+};
+
+/** Portrait training panel in screen pixels, below the HUD plate. */
+FightScene.prototype.drawTrainingPanelPortrait = function drawTrainingPanelPortrait(ctx, layout) {
+  const state = this.training;
+  const trial = currentTrainingTrial(state);
+  const panelW = Math.min(layout.w - 20, 336);
+  const panelH = 78;
+  const x = layout.x + layout.w / 2 - panelW / 2;
+  const y = layout.y + 104;
+  const font = '"Press Start 2P", "Courier New", monospace';
+  ctx.save();
+  ctx.fillStyle = 'rgba(10,13,44,0.9)';
+  ctx.strokeStyle = '#28dcff';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.rect(x, y, panelW, panelH); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ff3ea5';
+  ctx.fillRect(x, y, panelW, 4);
+  ctx.textBaseline = 'middle';
+  ctx.font = `8px ${font}`;
+  ctx.fillStyle = '#28dcff';
+  ctx.textAlign = 'left';
+  ctx.fillText('TRAINING COMBO', x + 10, y + 14);
+  ctx.fillStyle = '#ffe14a';
+  ctx.textAlign = 'right';
+  ctx.fillText(`CLEAR ${state.completed} LV ${state.level}`, x + panelW - 10, y + 14);
+  ctx.font = `14px ${font}`;
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.fillText(trial.name, x + panelW / 2, y + 32);
+
+  const labels = trial.sequence.map(trainingTokenLabel);
+  ctx.font = `9px ${font}`;
+  const widths = labels.map((label) => Math.max(62, ctx.measureText(label).width + 20));
+  const gap = 7;
+  const totalW = widths.reduce((sum, w) => sum + w, 0) + gap * (widths.length - 1);
+  let chipX = x + panelW / 2 - totalW / 2;
+  labels.forEach((label, i) => {
+    const w = widths[i];
+    const done = i < state.progress;
+    const current = i === state.progress;
+    ctx.globalAlpha = current && !this.settings.reduceMotion ? 0.72 + Math.sin(this.time * 0.22) * 0.28 : 1;
+    ctx.fillStyle = done ? '#ffe14a' : current ? '#ff3ea5' : 'rgba(22,32,90,0.95)';
+    ctx.strokeStyle = done ? '#ffffff' : current ? '#ffe14a' : '#28dcff';
+    ctx.lineWidth = current ? 2.5 : 1.5;
+    ctx.beginPath(); ctx.rect(chipX, y + 46, w, 22); ctx.fill(); ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = done ? '#0a0d2c' : '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, chipX + w / 2, y + 58);
+    chipX += w + gap;
+  });
   ctx.restore();
 };
 

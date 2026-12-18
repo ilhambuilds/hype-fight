@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { STAGE } from '../src/core/config.js';
-import { computeStageLayout } from '../src/game/layout.js';
+import { computeStageLayout, portraitCameraTarget } from '../src/game/layout.js';
 
 const views = [
   { width: 1440, height: 900, touch: false },
@@ -34,13 +34,33 @@ test('portrait reserves room for the compact rotate hint', () => {
   assert.ok(L.y <= 36, 'arena is anchored under the hint instead of floating mid-screen');
 });
 
-test('tall portrait phone gets a full-width arena and a tall control deck', () => {
+test('tall portrait phone gets a camera viewport and a real control deck', () => {
   const L = computeStageLayout({ width: 360, height: 806, touch: true });
   assert.equal(L.portrait, true);
-  assert.ok(Math.abs(L.w - 360) < 0.01, 'whole stage uses the full phone width');
-  assert.ok(L.strip > 300 && L.strip <= 380, `control strip is ${L.strip}`);
-  assert.ok(L.controlsTop - (L.y + L.h) >= 120, 'spare height stays clean above the control deck');
-  assert.ok(L.y + STAGE.floorY * L.scale <= L.controlsTop, 'fighters stay above controls');
+  assert.ok(Math.abs(L.w - 360) < 0.01, 'HUD and camera viewport use the full phone width');
+  assert.equal(L.strip, 330);
+  assert.equal(L.controlsTop, 476);
+  assert.equal(L.viewportH, 446, 'middle height belongs to the fight camera, not blank space');
+});
+
+test('portrait camera zooms in at round start and keeps both fighters framed', () => {
+  const L = computeStageLayout({ width: 360, height: 806, touch: true });
+  const start = portraitCameraTarget(L, [{ x: 330 }, { x: 630 }]);
+  assert.equal(start.zoom, 1.7);
+  assert.ok(start.fighterScale > L.scale * 1.69, 'fighters render about 70% larger than the old full-stage scale');
+  assert.equal(start.floorScreenY, L.controlsTop - 6, 'floor rests just above the control deck');
+  assert.ok(start.arenaTopScreenY >= L.y + 96, 'arena top stays below the HUD plate');
+  assert.ok(start.cx - start.visibleWidth / 2 <= 330 && start.cx + start.visibleWidth / 2 >= 630);
+});
+
+test('portrait camera zooms out instead of cropping separated fighters', () => {
+  const L = computeStageLayout({ width: 360, height: 806, touch: true });
+  const wide = portraitCameraTarget(L, [{ x: 72 }, { x: 888 }]);
+  assert.equal(wide.zoom, 1);
+  assert.equal(wide.visibleWidth, STAGE.width);
+  const mid = portraitCameraTarget(L, [{ x: 230 }, { x: 730 }]);
+  assert.ok(mid.zoom > 1 && mid.zoom < 1.7);
+  assert.ok(mid.cx - mid.visibleWidth / 2 <= 230 && mid.cx + mid.visibleWidth / 2 >= 730);
 });
 
 test('landscape touch strip stays compact', () => {

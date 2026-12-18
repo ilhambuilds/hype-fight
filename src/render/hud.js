@@ -297,6 +297,220 @@ export class Hud {
     ctx.restore();
   }
 
+  /**
+   * Portrait touch HUD in screen pixels. The arena camera zooms below this
+   * full-width plate, so HP, timer, skill meters and combo never crop with
+   * the world and stay readable on a 360px-wide phone.
+   */
+  drawPortrait(ctx, match, time, layout) {
+    const [a, b] = match.fighters;
+    const x0 = layout.x;
+    const y0 = layout.y;
+    const w = layout.w;
+    const cx = x0 + w / 2;
+    ctx.save();
+    ctx.fillStyle = 'rgba(6,10,42,0.92)';
+    ctx.fillRect(x0, y0, w, 96);
+    ctx.fillStyle = this.colorblindHp ? '#2f7bff' : COLORS.p1;
+    ctx.fillRect(x0, y0 + 94, w / 2, 2);
+    ctx.fillStyle = this.colorblindHp ? '#ff9f1c' : COLORS.p2;
+    ctx.fillRect(cx, y0 + 94, w / 2, 2);
+
+    this.drawPortraitSide(ctx, a, 0, time, layout);
+    this.drawPortraitSide(ctx, b, 1, time, layout);
+
+    // Timer doubles as the pause target; App places the invisible button here.
+    const secs = timerSeconds(match);
+    ctx.fillStyle = '#0a0d2c';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.rect(cx - 27, y0 + 4, 54, 54); ctx.fill(); ctx.stroke();
+    ctx.font = `20px ${FONT}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = secs <= 10 && match.phase === 'fighting' ? '#ff3ea5' : '#ffffff';
+    ctx.fillText(match.training ? '∞' : String(secs).padStart(2, '0'), cx, y0 + 25);
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.fillRect(cx - 6, y0 + 41, 4, 10);
+    ctx.fillRect(cx + 2, y0 + 41, 4, 10);
+
+    if (!match.training) {
+      for (let side = 0; side < 2; side++) {
+        for (let i = 0; i < match.config.roundsToWin; i++) {
+          const x = cx + (side === 0 ? -1 : 1) * (12 + i * 16);
+          ctx.beginPath(); ctx.arc(x, y0 + 72, 5, 0, Math.PI * 2);
+          ctx.fillStyle = match.wins[side] > i
+            ? (this.colorblindHp ? (side === 0 ? '#2f7bff' : '#ff9f1c') : (side === 0 ? COLORS.p1 : COLORS.p2))
+            : '#0a0d2c';
+          ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+        }
+      }
+    }
+
+    if (!match.training) this.drawPortraitCombo(ctx, match, layout);
+    if (this.banner) this.drawPortraitBanner(ctx, this.banner, layout);
+    ctx.restore();
+  }
+
+  drawPortraitSide(ctx, f, side, time, layout) {
+    const left = side === 0;
+    const barW = (layout.w - 16 - 54 - 16) / 2;
+    const x = left ? layout.x + 8 : layout.x + layout.w / 2 + 35;
+    const y0 = layout.y;
+    const color = this.colorblindHp ? (left ? '#2f7bff' : '#ff9f1c') : (left ? COLORS.p1 : COLORS.p2);
+
+    ctx.save();
+    ctx.font = `8px ${FONT}`;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = left ? 'left' : 'right';
+    ctx.fillStyle = color;
+    ctx.fillText(this.labels[side], left ? x : x + barW, y0 + 9);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(f.def.name, left ? x + 46 : x + barW - 46, y0 + 9);
+
+    // HP bar with a small portrait medallion on the outer edge.
+    ctx.fillStyle = '#0a0d2c';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.rect(x, y0 + 18, barW, 18); ctx.fill(); ctx.stroke();
+    const pad = 3;
+    const innerW = barW - pad * 2;
+    const fill = (frac, style) => {
+      const fw = innerW * Math.max(0, Math.min(1, frac));
+      ctx.fillStyle = style;
+      ctx.fillRect(left ? x + pad + innerW - fw : x + pad, y0 + 18 + pad, fw, 18 - pad * 2);
+    };
+    fill(this.trail[side] / f.maxHp, this.colorblindHp ? '#7a4a12' : COLORS.trail);
+    const low = f.hp / f.maxHp < 0.3;
+    ctx.globalAlpha = low && !this.reduceMotion ? 0.75 + Math.sin(time * 0.3) * 0.25 : 1;
+    fill(f.hp / f.maxHp, this.colorblindHp ? (low ? '#ffffff' : color) : (low ? COLORS.hpLow : COLORS.hp));
+    ctx.globalAlpha = 1;
+    if (this.colorblindHp) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x + pad, y0 + 18 + pad, innerW, 18 - pad * 2); ctx.clip();
+      ctx.fillStyle = 'rgba(10,13,44,0.55)';
+      if (left) {
+        for (let sx = x - 18; sx < x + barW; sx += 10) {
+          ctx.beginPath();
+          ctx.moveTo(sx, y0 + 36); ctx.lineTo(sx + 4, y0 + 36);
+          ctx.lineTo(sx + 4 + 18, y0 + 18); ctx.lineTo(sx + 18, y0 + 18);
+          ctx.closePath(); ctx.fill();
+        }
+      } else {
+        for (let dx = x + 8; dx < x + barW - 3; dx += 12) {
+          ctx.beginPath(); ctx.arc(dx, y0 + 27, 2.4, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+    const px = left ? x + 13 : x + barW - 13;
+    const py = y0 + 27;
+    ctx.beginPath(); ctx.arc(px, py, 12, 0, Math.PI * 2);
+    ctx.fillStyle = '#16205a'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = color; ctx.stroke();
+    ctx.save();
+    ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.clip();
+    const img = portraitImage(f.def.id);
+    if (img.complete && img.naturalWidth) {
+      const face = f.def.face;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, face.x - face.r, face.y - face.r, face.r * 2, face.r * 2, px - 11, py - 11, 22, 22);
+      if (f.state === 'hit' || f.state === 'ko') {
+        ctx.fillStyle = f.state === 'ko' ? 'rgba(10,13,44,0.55)' : 'rgba(255,62,165,0.35)';
+        ctx.fillRect(px - 12, py - 12, 24, 24);
+      }
+    }
+    ctx.restore();
+
+    // Skill meter: one notch = one cast, label stays at phone-readable size.
+    const meterY = y0 + 44;
+    const ready = (f.meter ?? 0) >= SKILL_COST;
+    ctx.fillStyle = '#0a0d2c';
+    ctx.strokeStyle = ready ? f.def.skill.color : 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = ready ? 2 : 1.5;
+    ctx.beginPath(); ctx.rect(x, meterY, barW, 11); ctx.fill(); ctx.stroke();
+    const meterInner = barW - 4;
+    const meterFill = meterInner * Math.max(0, Math.min(1, (f.meter ?? 0) / METER_MAX));
+    ctx.globalAlpha = ready && !this.reduceMotion ? 0.78 + Math.sin(time * 0.3) * 0.22 : 1;
+    ctx.fillStyle = f.def.skill.color;
+    ctx.fillRect(left ? x + 2 + meterInner - meterFill : x + 2, meterY + 2, meterFill, 7);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x + barW / 2 - 1, meterY + 1, 2, 9);
+    ctx.font = `8px ${FONT}`;
+    ctx.textAlign = left ? 'left' : 'right';
+    ctx.fillStyle = ready ? f.def.skill.core : 'rgba(255,255,255,0.78)';
+    ctx.fillText(ready ? `${f.def.skill.name} READY!` : 'SKILL', left ? x : x + barW, y0 + 66);
+    ctx.restore();
+  }
+
+  drawPortraitCombo(ctx, match, layout) {
+    const combos = (match.combos ?? [])
+      .map((combo, side) => ({ combo, side }))
+      .filter(({ combo }) => combo && combo.count >= 2 && match.phase === 'fighting')
+      .sort((p, q) => q.combo.count - p.combo.count);
+    if (!combos.length) return;
+    const { combo, side } = combos[0];
+    const color = this.colorblindHp ? (side === 0 ? '#2f7bff' : '#ff9f1c') : (side === 0 ? COLORS.p1 : COLORS.p2);
+    const w = 196;
+    const h = 38;
+    const x = layout.x + layout.w / 2 - w / 2;
+    const y = layout.y + 104;
+    ctx.save();
+    ctx.fillStyle = 'rgba(10,13,44,0.9)';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.fill(); ctx.stroke();
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.font = `13px ${FONT}`;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(`${combo.count} HITS`, x + 10, y + 14);
+    ctx.font = `8px ${FONT}`;
+    ctx.fillStyle = '#ffe14a';
+    ctx.fillText(`${comboRank(combo.count)} · ${Math.round(combo.damage)} DMG`, x + 10, y + 29);
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.fillRect(x + w - 58, y + 24, 48, 5);
+    ctx.fillStyle = color;
+    ctx.fillRect(x + w - 58, y + 24, 48 * Math.max(0, combo.timer / COMBO_WINDOW_FRAMES), 5);
+    ctx.restore();
+  }
+
+  drawPortraitBanner(ctx, banner, layout) {
+    const { text, style, age, life } = banner;
+    const inT = Math.min(1, age / 8);
+    const outT = Math.min(1, (life - age) / 10);
+    const pop = this.reduceMotion ? 1 : (inT < 1 ? 1.35 - 0.35 * inT : 1);
+    const cx = layout.x + layout.w / 2;
+    const cy = layout.y + layout.viewportH * 0.42;
+    const fill = { round: '#ffffff', fight: '#ff3ea5', ko: '#ff3ea5', time: '#ffffff', win: '#ffffff' }[style];
+    const glow = { round: '#28dcff', fight: '#ffffff', ko: '#ffe14a', time: '#ff3ea5', win: '#ff3ea5' }[style];
+    ctx.save();
+    ctx.globalAlpha = Math.min(inT * 1.5, outT, 1);
+    ctx.fillStyle = 'rgba(10,13,44,0.82)';
+    ctx.fillRect(layout.x, cy - 42, layout.w, 84);
+    ctx.fillStyle = '#28dcff'; ctx.fillRect(layout.x, cy - 42, layout.w, 3);
+    ctx.fillStyle = '#ff3ea5'; ctx.fillRect(layout.x, cy + 39, layout.w, 3);
+    ctx.translate(cx, cy);
+    ctx.scale(pop, pop);
+    let size = style === 'ko' ? 52 : style === 'fight' ? 44 : 34;
+    ctx.font = `${size}px ${FONT}`;
+    const measured = ctx.measureText(text).width;
+    if (measured > layout.w - 24) {
+      size = Math.floor(size * (layout.w - 24) / measured);
+      ctx.font = `${size}px ${FONT}`;
+    }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'miter';
+    ctx.fillStyle = '#0a0d2c'; ctx.fillText(text, 4, 4);
+    ctx.lineWidth = 7; ctx.strokeStyle = '#0a0d2c'; ctx.strokeText(text, 0, 0);
+    ctx.shadowColor = glow; ctx.shadowBlur = 14;
+    ctx.lineWidth = 2.5; ctx.strokeStyle = glow; ctx.strokeText(text, 0, 0);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = fill; ctx.fillText(text, 0, 0);
+    ctx.restore();
+  }
+
   drawBanner(ctx, banner) {
     const { text, style, age, life } = banner;
     const inT = Math.min(1, age / 8);

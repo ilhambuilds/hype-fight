@@ -1,17 +1,16 @@
 // Pure layout math: where the 960x540 stage sits on screen.
-// The stage is always shown whole ("contain"), so fighters and the HUD are
-// never cut off. On touch devices the controls take a strip at the bottom;
-// only the floor apron below the fighters' feet may sit behind that strip.
-// Portrait phones are width-bound, so the arena cannot grow taller without
-// cropping the stage. Instead it is anchored under a compact rotate hint and
-// the spare height becomes a real control deck under a clean dark surround,
-// rather than one small arena floating in blank space.
+// Landscape and non-touch views show the whole stage ("contain"). Portrait
+// touch fights use a dynamic camera instead: the HUD stays full-width in
+// screen space while the arena zooms toward the fighters, so the spare
+// portrait height becomes a bigger fight view above a real control deck
+// rather than one small arena floating over blank space.
 
 import { STAGE } from '../core/config.js';
 
 export const TOUCH_STRIP = Object.freeze({ landscape: 104 });
-export const PORTRAIT_TOUCH_STRIP = Object.freeze({ min: 190, max: 380 });
+export const PORTRAIT_TOUCH_STRIP = Object.freeze({ min: 240, max: 330 });
 export const PORTRAIT_HINT_HEIGHT = 30;
+export const PORTRAIT_HUD_HEIGHT = 96;
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -32,7 +31,9 @@ export function computeStageLayout({ width, height, insets = { top: 0, right: 0,
   if (touch && portrait) {
     const stageH = STAGE.height * widthScale;
     const spare = height - insets.bottom - top - stageH;
-    strip = clamp(spare - 24, PORTRAIT_TOUCH_STRIP.min, PORTRAIT_TOUCH_STRIP.max);
+    // Keep enough deck for two stacked control sets on tall phones, but give
+    // the camera viewport the rest of the middle instead of a 380px deck.
+    strip = clamp(spare - 170, PORTRAIT_TOUCH_STRIP.min, PORTRAIT_TOUCH_STRIP.max);
   } else if (touch) {
     strip = TOUCH_STRIP.landscape;
   }
@@ -40,19 +41,50 @@ export function computeStageLayout({ width, height, insets = { top: 0, right: 0,
   const controlsTop = height - insets.bottom - strip;
   const availH = Math.max(1, controlsTop - top);
 
-  // Stage must fit horizontally; the part above the floor must fit above the
-  // controls; the full stage must fit in the screen.
+  // The unzoomed stage must fit horizontally; in landscape the part above
+  // the floor must fit above the controls. Portrait touch fights zoom the
+  // world inside viewportH, so their base scale stays the full-width scale.
   let scale = widthScale;
-  if (touch) scale = Math.min(scale, availH / (STAGE.floorY + 8));
+  if (touch && !portrait) scale = Math.min(scale, availH / (STAGE.floorY + 8));
 
   const w = STAGE.width * scale;
   const h = STAGE.height * scale;
   const x = left + (availW - w) / 2;
-  const playH = touch ? (STAGE.floorY + 8) * scale : h;
-  const roomH = touch ? availH : fullH;
+  const playH = touch && !portrait ? (STAGE.floorY + 8) * scale : h;
+  const roomH = touch && !portrait ? availH : fullH;
   const y = portrait && touch
-    ? top + clamp(controlsTop - (top + playH), 0, 6)
+    ? top
     : top + Math.max(0, (roomH - playH) / 2);
+  const viewportH = touch && portrait ? availH : h;
 
-  return { x, y, w, h, scale, portrait, controlsTop, touch, strip, hintHeight, top };
+  return { x, y, w, h, scale, portrait, controlsTop, touch, strip, hintHeight, top, viewportH };
+}
+
+/**
+ * Camera target for a portrait touch fight. Zoom is driven by fighter
+ * separation (both fighters plus a safety margin stay in frame) and capped
+ * so the arena top stays below the screen-space HUD while the floor rests
+ * just above the control deck. Pure math, unit tested.
+ */
+export function portraitCameraTarget(layout, fighters) {
+  const [a, b] = fighters;
+  const separation = Math.abs(b.x - a.x);
+  const desiredVisibleWidth = clamp(separation + 180, 500, STAGE.width);
+  const floorScreenY = layout.controlsTop - 6;
+  const hudBottom = layout.y + PORTRAIT_HUD_HEIGHT;
+  const maxZoomByHeight = (floorScreenY - hudBottom) / (STAGE.floorY * layout.scale);
+  const zoom = clamp(Math.min(STAGE.width / desiredVisibleWidth, maxZoomByHeight), 1, 1.7);
+  const visibleWidth = STAGE.width / zoom;
+  const cx = clamp((a.x + b.x) / 2, visibleWidth / 2, STAGE.width - visibleWidth / 2);
+  const centerY = layout.y + layout.viewportH / 2;
+  const cy = STAGE.floorY - (floorScreenY - centerY) / (layout.scale * zoom);
+  return {
+    zoom,
+    cx,
+    cy,
+    visibleWidth,
+    fighterScale: layout.scale * zoom,
+    floorScreenY,
+    arenaTopScreenY: centerY + (0 - cy) * layout.scale * zoom,
+  };
 }

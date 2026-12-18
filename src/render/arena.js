@@ -90,7 +90,8 @@ export class Arena {
 
   /** Fill the whole screen (outside the stage too) with matching colors. */
   drawSurround(ctx, width, height, layout) {
-    const floorScreenY = layout.y + (FLOOR + 20) * layout.scale;
+    const portraitCamera = layout.portrait && layout.touch;
+    const floorScreenY = portraitCamera ? layout.controlsTop - 6 : layout.y + (FLOOR + 20) * layout.scale;
     const gradient = ctx.createLinearGradient(0, 0, 0, Math.max(1, height));
     gradient.addColorStop(0, this.theme.surround.top);
     gradient.addColorStop(clamp01(floorScreenY / Math.max(1, height)), this.theme.surround.top);
@@ -101,12 +102,12 @@ export class Arena {
     ctx.save();
     ctx.strokeStyle = 'rgba(40, 220, 255, 0.55)';
     ctx.lineWidth = 2;
-    ctx.strokeRect(layout.x + 1, layout.y + 1, Math.max(0, layout.w - 2), Math.max(0, layout.h - 2));
+    ctx.strokeRect(layout.x + 1, layout.y + 1, Math.max(0, layout.w - 2), Math.max(0, (layout.viewportH ?? layout.h) - 2));
 
-    // Portrait touch fights have spare height because the whole 16:9 stage is
-    // width-bound. Ilham chose clean empty space there: keep only the dark
-    // stadium surround gradient between arena and control deck, with no extra
-    // crowd panel, ribbon, icons or decoration competing with the fighters.
+    // Portrait touch fights zoom the arena camera into the viewport above
+    // the control deck. Ilham chose clean space around it: keep only the
+    // dark stadium surround gradient, with no extra crowd panel, ribbon,
+    // icons or decoration competing with the fighters.
     ctx.restore();
   }
 

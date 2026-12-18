@@ -680,3 +680,120 @@ body.net-watcher #touch-controls, body.booth-watcher #touch-controls { display: 
   body.two-player .face-skill { width: 58px; }
 }
 @media (orientation: landscape) { .analog-label { display: none; } }
+
+/* ---------- round 1:1 face buttons + portrait camera deck (2026-12-18) ---------- */
+/* Ilham's rule: landscape face buttons must be truly round, never oval.
+   Every non-skill face button is locked to aspect-ratio 1/1 with equal
+   width/height in both orientations; the diamond cluster may rise above
+   the compact landscape strip instead of flattening to fit it. */
+.face-btn:not(.face-skill) {
+  aspect-ratio: 1 / 1;
+  border-radius: 50% !important;
+  flex: none;
+  flex-direction: column;
+  overflow: visible;
+}
+.face-label { white-space: nowrap; }
+
+@media (orientation: landscape) {
+  #touch-controls {
+    height: calc(var(--touch-strip, 104px) + var(--sa-bottom));
+    align-items: flex-end;
+    overflow: visible;
+    padding-bottom: calc(8px + var(--sa-bottom));
+  }
+  .tset { height: 100%; align-items: flex-end; overflow: visible; }
+  .analog-wrap { align-self: flex-end; }
+  .analog-stick { width: 100px; height: 100px; }
+  .analog-cap { width: 50px; height: 50px; }
+  .face-cluster {
+    width: 202px; height: 142px;
+    grid-template-columns: 56px repeat(3, 46px);
+    grid-template-rows: repeat(3, 46px);
+    grid-template-areas: "skill . punch ." "skill block . kick" "skill . jump .";
+    gap: 2px;
+    align-self: flex-end;
+  }
+  .face-btn:not(.face-skill) { width: 46px; height: 46px; padding: 2px 0; gap: 0; }
+  .face-btn:not(.face-skill) svg { width: 16px; height: 16px; }
+  .face-btn:not(.face-skill) .face-label { font-size: 8px; line-height: 1.15; }
+  .face-skill { width: 56px; height: 142px; border-radius: 22px !important; flex-direction: column; gap: 5px; }
+  .face-skill .face-icon { font-size: 24px; }
+  .face-skill .face-label { font-size: 10px; }
+  body.two-player .analog-stick { width: 88px; height: 88px; }
+  body.two-player .analog-cap { width: 44px; height: 44px; }
+  body.two-player .face-cluster {
+    width: 192px; height: 136px;
+    grid-template-columns: 52px repeat(3, 44px);
+    grid-template-rows: repeat(3, 44px);
+  }
+  body.two-player .face-btn:not(.face-skill) { width: 44px; height: 44px; }
+  body.two-player .face-btn:not(.face-skill) .face-label { font-size: 7.5px; }
+  body.two-player .face-skill { width: 52px; height: 136px; }
+}
+@media (orientation: landscape) and (max-width: 720px) {
+  .analog-stick { width: 92px; height: 92px; }
+  body.two-player .analog-stick { width: 76px; height: 76px; }
+  body.two-player .analog-cap { width: 38px; height: 38px; }
+  body.two-player .face-cluster { width: 186px; grid-template-columns: 46px repeat(3, 44px); }
+  body.two-player .face-skill { width: 46px; }
+  body.two-player .face-skill .face-label { font-size: 8.5px; }
+}
+
+@media (orientation: portrait) {
+  #touch-controls {
+    height: calc(var(--touch-strip, 330px) + var(--sa-bottom));
+    padding: 10px calc(8px + var(--sa-right)) calc(10px + var(--sa-bottom)) calc(8px + var(--sa-left));
+  }
+  .tset { align-items: center; justify-content: space-between; gap: 8px; }
+  .analog-stick { width: 140px; height: 140px; }
+  .analog-cap { width: 64px; height: 64px; }
+  .analog-label { width: 140px; font-size: 8px; line-height: 1.45; }
+  .face-cluster {
+    width: 182px; height: 230px;
+    grid-template-columns: repeat(3, 58px);
+    grid-template-rows: 44px repeat(3, 58px);
+    grid-template-areas: "skill skill skill" ". punch ." "block . kick" ". jump .";
+    gap: 4px;
+  }
+  .face-btn:not(.face-skill) { width: 58px; height: 58px; padding: 3px 0; gap: 1px; }
+  .face-btn:not(.face-skill) svg { width: 20px; height: 20px; }
+  .face-btn:not(.face-skill) .face-label { font-size: 9px; line-height: 1.15; }
+  .face-skill { width: 182px; height: 44px; flex-direction: row; gap: 8px; }
+  .face-skill .face-icon { font-size: 22px; }
+  .face-skill .face-label { font-size: 12px; }
+  body.two-player .tset { flex-direction: column; justify-content: center; gap: 6px; }
+  body.two-player .analog-stick { width: 92px; height: 92px; }
+  body.two-player .analog-cap { width: 44px; height: 44px; }
+  body.two-player .face-cluster {
+    width: 138px; height: 177px;
+    grid-template-columns: repeat(3, 44px);
+    grid-template-rows: 36px repeat(3, 44px);
+    gap: 3px;
+  }
+  body.two-player .face-btn:not(.face-skill) { width: 44px; height: 44px; }
+  body.two-player .face-btn:not(.face-skill) svg { width: 15px; height: 15px; }
+  body.two-player .face-btn:not(.face-skill) .face-label { font-size: 7.5px; }
+  body.two-player .face-skill { width: 138px; height: 36px; }
+  body.two-player .face-skill .face-label { font-size: 10px; }
+}
+@media (orientation: portrait) and (max-height: 700px) {
+  .analog-stick { width: 124px; height: 124px; }
+  .analog-cap { width: 58px; height: 58px; }
+  .analog-label { width: 124px; font-size: 7px; }
+  .face-cluster {
+    width: 170px; height: 214px;
+    grid-template-columns: repeat(3, 54px);
+    grid-template-rows: 40px repeat(3, 54px);
+  }
+  .face-btn:not(.face-skill) { width: 54px; height: 54px; }
+  .face-skill { width: 170px; height: 40px; }
+  body.two-player .analog-stick { width: 76px; height: 76px; }
+  body.two-player .analog-cap { width: 38px; height: 38px; }
+  body.two-player .face-cluster { height: 165px; grid-template-rows: 30px repeat(3, 44px); }
+  body.two-player .face-skill { height: 30px; }
+}
+@media (orientation: portrait) {
+  .winner-art { padding-bottom: 16px; }
+  .winner-side { gap: 8px; }
+}

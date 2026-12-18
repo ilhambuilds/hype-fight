@@ -598,27 +598,39 @@ export class App {
     }
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.arena.drawSurround(ctx, this.viewW, this.viewH, layout);
-    ctx.save();
-    ctx.translate(layout.x, layout.y);
-    ctx.scale(layout.scale, layout.scale);
-    ctx.beginPath();
-    ctx.rect(0, 0, STAGE.width, STAGE.height);
-    ctx.clip();
-    if (inFight) this.scene.draw(ctx);
-    else this.arena.draw(ctx, this.time, 0.3);
-    ctx.restore();
+    if (inFight && layout.portrait && layout.touch) {
+      // Portrait camera + screen-space HUD live in FightScene.draw.
+      this.scene.draw(ctx, layout);
+    } else {
+      ctx.save();
+      ctx.translate(layout.x, layout.y);
+      ctx.scale(layout.scale, layout.scale);
+      ctx.beginPath();
+      ctx.rect(0, 0, STAGE.width, STAGE.height);
+      ctx.clip();
+      if (inFight) this.scene.draw(ctx, layout);
+      else this.arena.draw(ctx, this.time, 0.3);
+      ctx.restore();
+    }
     if (inFight && !this.demo) this.placePauseButton(layout);
   }
 
   /** Invisible button laid exactly over the HUD timer box. */
   placePauseButton(layout) {
     const k = layout.scale;
-    const rect = {
-      left: `${Math.round(layout.x + (STAGE.width / 2 - 36) * k)}px`,
-      top: `${Math.round(layout.y + 20 * k)}px`,
-      width: `${Math.max(44, Math.round(72 * k))}px`,
-      height: `${Math.max(44, Math.round(68 * k))}px`,
-    };
+    const rect = layout.portrait && layout.touch
+      ? {
+        left: `${Math.round(layout.x + layout.w / 2 - 28)}px`,
+        top: `${Math.round(layout.y + 2)}px`,
+        width: '56px',
+        height: '56px',
+      }
+      : {
+        left: `${Math.round(layout.x + (STAGE.width / 2 - 36) * k)}px`,
+        top: `${Math.round(layout.y + 20 * k)}px`,
+        width: `${Math.max(44, Math.round(72 * k))}px`,
+        height: `${Math.max(44, Math.round(68 * k))}px`,
+      };
     const style = this.pauseBtn.style;
     for (const [key, v] of Object.entries(rect)) if (style[key] !== v) style[key] = v;
   }
