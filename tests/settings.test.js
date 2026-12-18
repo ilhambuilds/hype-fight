@@ -5,7 +5,7 @@ import { CPU_PROFILES, cpuProfileFor } from '../src/core/cpu.js';
 import { Effects } from '../src/render/effects.js';
 import {
   cycleValue, effectsScale, loadSettings, normalizeSettings,
-  performanceDpr, saveSettings, settingsLabel,
+  performanceDpr, saveSettings, saveSettingsForContext, settingsLabel,
 } from '../src/game/settings.js';
 import { isMusicEnabled, musicState, playMusic, setMusicEnabled } from '../src/audio/music.js';
 
@@ -85,4 +85,11 @@ test('music toggle remembers the wanted loop without starting it', async () => {
   setMusicEnabled(true);
   assert.equal(isMusicEnabled(), true);
   assert.equal(musicState().enabled, true);
+});
+
+test('booth accessibility and performance toggles are session-only', () => {
+  const storage = fakeStorage();
+  saveSettings({ difficulty: 'normal', reduceMotion: false, colorblindHp: false, performance: 'auto', sound: true, music: true }, storage);
+  saveSettingsForContext({ difficulty: 'hard', reduceMotion: true, colorblindHp: true, performance: 'low', sound: false, music: false }, { boothSession: true }, storage);
+  assert.deepEqual(loadSettings(storage), { difficulty: 'hard', reduceMotion: false, colorblindHp: false, performance: 'auto', sound: false, music: false });
 });

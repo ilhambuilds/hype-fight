@@ -46,6 +46,7 @@ export class BoothUI {
       champStreak: doc.getElementById('champ-streak'),
       next: doc.getElementById('next-match'),
       start: doc.getElementById('booth-start'),
+      localFallback: doc.getElementById('booth-local-fallback'),
       form: doc.getElementById('join-form'),
       input: doc.getElementById('join-name'),
       msg: doc.getElementById('join-msg'),

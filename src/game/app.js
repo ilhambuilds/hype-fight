@@ -30,7 +30,7 @@ import { FightScene } from './fight-scene.js';
 import { computeStageLayout } from './layout.js';
 import { bindInitialCard, openInitialCard as openInitialCardImpl, pickInitialFighter as pickInitialFighterImpl } from './initial-card.js';
 import { loadBoothData } from '../booth/storage.js';
-import { DIFFICULTIES, PERFORMANCE_MODES, cycleValue, loadSettings, performanceDpr, saveSettings, settingsLabel } from './settings.js';
+import { DIFFICULTIES, PERFORMANCE_MODES, cycleValue, loadSettings, effectsScale, performanceDpr, saveSettings, saveSettingsForContext, settingsLabel } from './settings.js';
 
 import { bindClicks as bindClicksImpl, bindInputModeDetection as bindInputModeDetectionImpl, bindTouchControls as bindTouchControlsImpl, handlePadMenu as handlePadMenuImpl, handlePress as handlePressImpl, noteActivity as noteActivityImpl, setTouchMode as setTouchModeImpl, useNav as useNavImpl } from './app-input.js';
 import { runAction as runActionImpl } from './app-actions.js';
@@ -581,7 +581,7 @@ export class App {
     else if (key === 'sound') this.settings.sound = !this.settings.sound;
     else if (key === 'music') this.settings.music = !this.settings.music;
     else return;
-    saveSettings(this.settings);
+    saveSettingsForContext(this.settings, { boothSession: this.linked || this.screen === 'booth' || Boolean(this.boothMatch) });
     this.renderSettings();
     this.resize(); // performance mode changes the canvas pixel ratio now
     this.arena.setSettings(this.settings);
@@ -589,6 +589,7 @@ export class App {
     if (this.scene) {
       this.scene.settings = this.settings;
       this.scene.effects.reduceMotion = this.settings.reduceMotion;
+      this.scene.effects.particleScale = effectsScale(this.settings);
       this.scene.hud.reduceMotion = this.settings.reduceMotion;
       this.scene.hud.colorblindHp = this.settings.colorblindHp;
     }

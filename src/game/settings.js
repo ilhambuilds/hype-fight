@@ -93,3 +93,12 @@ export function settingsLabel(settings) {
     music: settings.music ? 'ON' : 'OFF',
   };
 }
+
+/** Booth visitors may toggle accessibility/performance for their match only.
+ * Persisted operator preset values are preserved, so the next visitor does
+ * not inherit a stranger's settings. */
+export function saveSettingsForContext(settings, { boothSession = false } = {}, storage = store()) {
+  if (!boothSession) return saveSettings(settings, storage);
+  const preset = loadSettings(storage);
+  return saveSettings({ ...settings, reduceMotion: preset.reduceMotion, colorblindHp: preset.colorblindHp, performance: preset.performance }, storage);
+}

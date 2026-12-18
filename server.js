@@ -50,7 +50,9 @@ const server = createServer(async (req, res) => {
     let path = normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, '');
     if (path === '' || path.endsWith(sep)) path = join(path, 'index.html');
     const file = join(root, path);
-    if (!file.startsWith(root) || file.includes(`${sep}node_modules${sep}`)) throw new Error('forbidden');
+    const rel = file.slice(root.length).split(sep).join('/');
+    const allowed = /^(index\.html|operator\.html|card\.html|manifest\.webmanifest|sw\.js|src\/|assets\/)/.test(rel) && !rel.split('/').some((part) => part.startsWith('.'));
+    if (!file.startsWith(root) || !allowed) throw new Error('forbidden');
     const info = await stat(file);
     if (!info.isFile()) throw new Error('not a file');
     res.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });

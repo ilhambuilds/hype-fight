@@ -83,6 +83,7 @@ export function runAction(app, action, btn = null) {
       app.openBooth();
     },
     'booth-start': () => app.startBoothMatch(),
+    'booth-local-fallback': () => { if (!app.guardSameScreenVersus()) return; app.startLocalFallbackBoothMatch(); },
     'booth-next': () => (app.boothNet && app.netSide === -1 ? app.advanceBoothAfterWinner() : app.openBooth()),
     leaderboard: () => { app.closeModal(); app.openLeaderboard(); },
     'leaderboard-back': () => app.showScreen(app.leaderboardReturn),

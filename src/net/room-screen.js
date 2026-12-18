@@ -31,7 +31,7 @@ export class RoomScreen {
     this.ready = false;
     this.booth = false;
     this.expected = null;
-    this.name = (localStorage.getItem(NAME_KEY) || '').slice(0, 10);
+    try { this.name = (localStorage.getItem(NAME_KEY) || '').slice(0, 10); } catch { this.name = ''; }
     this.$('#room-name').value = this.name;
     this.$('#room-name').addEventListener('change', (e) => this.setName(e.target.value));
     this.$('#room-myname').addEventListener('change', (e) => this.setName(e.target.value));
@@ -155,7 +155,7 @@ export class RoomScreen {
     this.name = String(raw ?? '').toUpperCase().replace(/[^A-Z0-9 _.-]/g, '').slice(0, 10);
     this.$('#room-name').value = this.name;
     this.$('#room-myname').value = this.name;
-    localStorage.setItem(NAME_KEY, this.name);
+    try { localStorage.setItem(NAME_KEY, this.name); } catch { /* blocked storage: name stays for this session */ }
     if (this.inRoom && this.side >= 0) this.client?.send({ t: 'pick', name: this.name || `P${this.side + 1}`, fighter: this.fighter, ready: this.ready });
   }
 

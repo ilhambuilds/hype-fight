@@ -51,3 +51,8 @@ test('phone cannot bypass same-screen versus through action, select, fight or de
   assert.match(app, /setDisabled\('booth-tools', phone/);
   assert.match(app, /setDisabled\('controllers', phone/);
 });
+
+test('static booth exposes zero-setup local KOTH without hiding QR server need', () => {
+  assert.match(index, /ZERO-SETUP LOCAL KOTH/);
+  assert.match(index, /same PC screen · no server/);
+});

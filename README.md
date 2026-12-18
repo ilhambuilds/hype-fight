@@ -21,13 +21,13 @@ Prototype, public repository: https://github.com/ilhambuilds/hype-fight
 - Static preview (UI/playtest only; booth QR rooms need the local server): https://hype-fight-preview.pages.dev/
 - Bash.tv Space: https://bash.tv/chat/03hfl0xpgis1ctush8d092fu1
 
-The game source in this repository includes booth QR-room KOTH queue, hidden operator panel, offline leaderboard, QR winner card and phone-vs-phone server. Run locally with `npm start`, test with `npm test` (161 tests).
+The game source in this repository includes booth QR-room KOTH queue, hidden operator panel, offline leaderboard, QR winner card and phone-vs-phone server. Run locally with `npm start`, test with `npm test` (171 tests).
 
 ## Booth QR KOTH
 
-The booth big screen shows the champion, streak, queue and a QR room reserved for the next pair. Each player scans with their own phone, enters their queue name, picks a fighter and readies; each phone shows only that player's controls, and the big screen only watches. The winner stays champion, the loser leaves the seat, and the next challenger is called into a new QR room. A direct rematch cannot bypass the queue. Operator force-end/cancel records no result; CSV and remove stay operator-only. A clearly labelled operator local fallback match remains for keyboard/gamepad emergencies, but it is not the booth main flow.
+The booth big screen shows the champion, streak, queue and a QR room reserved for the next pair. Each player scans with their own phone, enters their queue name, picks a fighter and readies; each phone shows only that player's controls, and the big screen only watches. The winner stays champion, the loser leaves the seat, and the next challenger is called into a new QR room. A direct rematch cannot bypass the queue. Operator force-end/cancel records no result; CSV and remove stay operator-only. When no room server is reachable, the booth screen shows a clearly labelled ZERO-SETUP LOCAL KOTH fallback for same-PC keyboard/gamepads, so the queue/champion loop still runs from static hosting; QR phone rooms remain the main booth flow when the server is up.
 
-QR rooms need the local booth server: run `npm start` on the booth laptop, open the game from that server, and put the laptop and both phones on the same hotspot/Wi-Fi. The static Cloudflare preview can show the UI and instructions, but it cannot run the WebSocket room by itself.
+QR rooms need the local booth server: run `npm start` on the booth laptop, open the game from that server, and put the laptop and both phones on the same hotspot/Wi-Fi. The static Cloudflare preview cannot run the WebSocket room by itself, but it can run the zero-setup local KOTH fallback on one PC screen. Booth accessibility/performance toggles are session-only, so visitors do not inherit each other's settings.
 
 ## Controls
 

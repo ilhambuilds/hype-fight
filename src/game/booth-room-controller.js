@@ -44,12 +44,15 @@ export function renderBoothRoom(app) {
   } else if (app.booth.booth.queue.length === 1) {
     status = `${app.booth.booth.queue[0]} is first in line. One more player joins to open the QR room.`;
   } else {
-    status = 'Join the line. The next two players scan the QR with their own phones.';
+    status = app.serverInfo?.rooms ? 'Join the line. The next two players scan the QR with their own phones.' : 'Join the line. The next two players play on this PC screen.';
   }
   el.roomStatus.textContent = status;
+  const staticOnly = !app.serverInfo?.rooms;
+  if (el.localFallback) el.localFallback.hidden = !staticOnly || app.platform === 'phone';
+  if (el.start) el.start.hidden = staticOnly;
   el.serverNote.textContent = app.serverInfo?.rooms
     ? 'Operator: keep this laptop and both phones on the same hotspot/Wi-Fi. This big screen only watches; each phone controls only its own fighter.'
-    : 'Operator: run npm start on the booth laptop, open this page from that server, and put both phones on the same hotspot/Wi-Fi. The static preview alone cannot run QR rooms.';
+    : 'Zero-setup static mode: queue and champion work on this PC screen with keyboard/gamepads. QR phone rooms still need npm start on the booth laptop and the same hotspot/Wi-Fi.';
 }
 
 /** Open or refresh the reserved QR room for the current KOTH pair. */
@@ -90,7 +93,7 @@ export function openBoothRoom(app) {
   return syncBoothRoom(app);
 }
 
-/** Operator-only old one-screen flow. Never the booth main path. */
+/** Zero-setup static fallback: same-screen KOTH when no room server is reachable. QR KOTH stays the main booth path when the server is up. */
 export function startLocalFallbackBoothMatch(app) {
   if (app.demo) app.endAttractDemoOnly();
   const hadChampion = Boolean(app.booth.booth.champion);
