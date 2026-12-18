@@ -1,0 +1,9 @@
+Music: "5 Chiptunes (Action)" by Juhani Junkala (SubspaceAudio)
+Source: https://opengameart.org/content/5-chiptunes-action
+License: CC0 1.0 Universal (public domain dedication). Attribution is not required; credit given as thanks.
+
+menu.mp3     = "title screen.mp3"
+fight-1.mp3  = "level1.mp3"
+fight-2.mp3  = "level2.mp3"
+fight-3.mp3  = "level3.mp3"
+Changes: loudness normalized (ffmpeg loudnorm), re-encoded to 112 kbps MP3.

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#060a2a">
+  <title>HYPE FIGHT · OPERATOR</title>
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="src/ui/operator.css">
+  <link rel="preload" href="assets/fonts/PressStart2P.ttf" as="font" type="font/ttf" crossorigin>
+</head>
+<body>
+  <!-- PIN lock -->
+  <div id="lock" class="lock">
+    <form id="lock-form" class="lock-card" autocomplete="off">
+      <h1><span class="pink">HYPE</span> <span class="cyan">FIGHT</span></h1>
+      <h2 id="lock-title">OPERATOR</h2>
+      <p id="lock-help" class="muted"></p>
+      <input id="lock-pin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" aria-label="PIN" autofocus>
+      <input id="lock-pin2" type="password" inputmode="numeric" maxlength="8" placeholder="REPEAT PIN" aria-label="Repeat PIN" hidden>
+      <button class="btn pink" type="submit" id="lock-btn">UNLOCK</button>
+      <p id="lock-msg" class="msg" role="status"></p>
+    </form>
+  </div>
+
+  <div id="app" class="app" hidden>
+    <header class="top">
+      <div class="brand"><span class="pink">HYPE</span> <span class="cyan">FIGHT</span> <small>OPERATOR</small></div>
+      <div id="link" class="link off">GAME NOT CONNECTED</div>
+      <div class="top-actions">
+        <button class="btn ghost small" id="open-game">OPEN GAME WINDOW</button>
+        <button class="btn ghost small" id="lock-now">LOCK</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="panel live">
+        <div class="live-wrap"><canvas id="live" aria-label="Live view of the participants' screen"></canvas></div>
+        <div class="match-bar">
+          <div class="match-info">
+            <div class="label">NOW</div>
+            <div id="now" class="now">No match</div>
+          </div>
+          <div class="match-btns">
+            <button class="btn pink" data-cmd="start" id="btn-start">START NEXT MATCH</button>
+            <button class="btn cyan" data-cmd="pause" id="btn-pause">PAUSE</button>
+            <button class="btn cyan" data-cmd="resume" id="btn-resume" hidden>RESUME</button>
+            <button class="btn ghost" data-confirm="cancel" id="btn-cancel">CANCEL MATCH</button>
+            <button class="btn danger" data-confirm="dq0" id="btn-dq0">DQ P1</button>
+            <button class="btn danger" data-confirm="dq1" id="btn-dq1">DQ P2</button>
+          </div>
+        </div>
+        <p id="msg" class="msg" role="status"></p>
+      </section>
+
+      <section class="panel side">
+        <div class="champ">
+          <div class="label">CHAMPION</div>
+          <div id="champ" class="champ-name">OPEN THRONE</div>
+          <div id="champ-streak" class="muted"></div>
+          <div class="label">NEXT</div>
+          <div id="next" class="next">-</div>
+        </div>
+
+        <nav class="tabs" role="tablist">
+          <button class="tab active" data-tab="line">LINE</button>
+          <button class="tab" data-tab="rules">RULES</button>
+          <button class="tab" data-tab="history">HISTORY</button>
+          <button class="tab" data-tab="board">BOARD</button>
+        </nav>
+
+        <div class="tab-body" data-body="line">
+          <form id="add-form" class="row-form" autocomplete="off">
+            <input id="add-name" maxlength="10" placeholder="PLAYER NAME" aria-label="Player name">
+            <button class="btn cyan small" type="submit">ADD</button>
+          </form>
+          <ol id="queue" class="queue"></ol>
+          <div class="row-btns">
+            <button class="btn ghost small" data-cmd="skip">SKIP NEXT</button>
+            <button class="btn ghost small" data-confirm="clearQueue">CLEAR LINE</button>
+            <button class="btn ghost small" data-confirm="resetChamp">REMOVE CHAMPION</button>
+          </div>
+        </div>
+
+        <div class="tab-body" data-body="rules" hidden>
+          <form id="rules-form" class="rules">
+            <label>Champion steps down after
+              <span><input id="r-streak" type="number" min="0" max="50"> wins in a row</span>
+              <small>0 = no limit. Gives everyone a turn.</small>
+            </label>
+            <label>Wait before playing again
+              <span><input id="r-cool" type="number" min="0" max="120"> minutes</span>
+              <small>0 = off. Stops one person hogging the booth.</small>
+            </label>
+            <label class="check"><input id="r-block" type="checkbox"> Block disqualified players from joining again</label>
+            <label>Arena
+              <select id="r-theme"></select>
+            </label>
+            <button class="btn pink small" type="submit">SAVE RULES</button>
+          </form>
+          <div class="label">BLOCKED PLAYERS</div>
+          <form id="block-form" class="row-form" autocomplete="off">
+            <input id="block-name" maxlength="10" placeholder="NAME TO BLOCK" aria-label="Name to block">
+            <button class="btn danger small" type="submit">BLOCK</button>
+          </form>
+          <ul id="blocked" class="queue"></ul>
+          <div class="label">FAIR PLAY CHECKLIST</div>
+          <ul class="checklist">
+            <li>One controller per player, plugged into the booth PC only.</li>
+            <li>No macros, turbo buttons or modified controllers.</li>
+            <li>Players stay behind the line; no one else touches the controls.</li>
+            <li>Only the operator starts, pauses or cancels a match.</li>
+            <li>Disqualify for cheating; the other player wins and it is logged.</li>
+            <li>Disputes: check the HISTORY tab; the operator decides.</li>
+          </ul>
+        </div>
+
+        <div class="tab-body" data-body="history" hidden>
+          <div class="row-btns">
+            <button class="btn cyan small" id="export">EXPORT CSV</button>
+            <button class="btn ghost small" data-confirm="clearHistory">CLEAR</button>
+            <span id="history-count" class="muted"></span>
+          </div>
+          <div class="table-wrap"><table class="table"><thead><tr><th>#</th><th>TIME</th><th>MATCH</th><th>RESULT</th></tr></thead><tbody id="history"></tbody></table></div>
+        </div>
+
+        <div class="tab-body" data-body="board" hidden>
+          <div class="row-btns">
+            <button class="btn cyan small" data-cmd="board">SHOW ON GAME SCREEN</button>
+            <button class="btn ghost small" data-cmd="home">BACK TO BOOTH</button>
+            <button class="btn cyan small" id="export-board">SAVE CSV</button>
+            <button class="btn danger small" data-confirm="eraseBoard">ERASE</button>
+          </div>
+          <div class="table-wrap"><table class="table"><thead><tr><th>#</th><th>NAME</th><th>W</th><th>L</th><th>BEST</th><th></th></tr></thead><tbody id="board"></tbody></table></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="confirm" class="confirm" hidden>
+    <div class="confirm-card">
+      <p id="confirm-text"></p>
+      <input id="confirm-note" maxlength="80" placeholder="REASON (OPTIONAL)" hidden>
+      <div class="row-btns">
+        <button class="btn danger" id="confirm-yes">YES</button>
+        <button class="btn ghost" id="confirm-no">NO</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/operator/operator-app.js"></script>
+</body>
+</html>

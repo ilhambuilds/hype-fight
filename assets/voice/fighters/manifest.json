@@ -1,0 +1,4 @@
+{
+  "note": "Optional recorded fight voices. Without files every fighter uses its synthesized voice. Example: \"foxy\": { \"punch\": [\"foxy_punch_1.mp3\", \"foxy_punch_2.mp3\"], \"kick\": [...], \"hurt\": [...], \"ko\": [...], \"win\": [...], \"jump\": [...] }",
+  "fighters": {}
+}

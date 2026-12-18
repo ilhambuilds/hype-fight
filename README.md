@@ -1,0 +1,73 @@
+# HYPE FIGHT
+
+A retro arcade 2D fighting game prototype for a Cloud9 x JetBrains Category 3 event booth.
+
+Two players pick a fighter and duel in short, spectator-friendly matches: best of three rounds, a 60-second timer, HP bars, round pips, KO announcements, a winner screen, and rematch. A CPU opponent is included for solo booth play, plus a HYPE meter skill for every fighter (half a bar per cast, each skill a different projectile effect), five arenas (NEON BOOTH, CLOUD NINE SKY, CYBER GYM, NEON RING and NEON ARCADE) with tiered crowd stands, floodlights, fan flags/signs/lightsticks, LED ribbons and confetti on big moments (the crowd moves in tidy synchronized blocks, never at random), a TRAINING COMBO mode with five combo trials against a dummy that never attacks (clean hits only, 3 seconds between hits, infinite timer, pause-menu reset/change fighter), with easy/normal/hard CPU levels, reduce-motion and colorblind-HP accessibility settings, separate SOUND (effects + FOXY announcer) and MUSIC (background loop) toggles for booth audio control, and an auto/full/low performance mode for weak phones (SETTINGS on the title screen, saved on the device).
+
+Spectator combo counter (HYPE/HOT/BLAZING/LEGEND) with combo damage and a BEST COMBO debrief row; skill casts, projectiles and impacts use enlarged coloured particles, aura trails and skill-name plates.
+
+## Fighters
+
+- **FOXY** — orange fox mascot in a pink cap with cyan brim and a cyan-pink tracksuit · skill HYPE WAVE (pink flame wave)
+- **BOLT** — cyan robot boxer with oversized gloves · skill VOLT SHOT (cyan lightning bolt)
+- **MIMI** — fast white cat fighter · skill PAW RUSH (fast spinning paw)
+- **BRUNO** — dark navy bear wrestler · skill BEAR QUAKE (slow heavy ground shockwave)
+- **NOCT** — silver-white owl ninja with a katana on his back · skill MOON BLADE (violet crescent)
+
+## Current status
+
+Prototype. A playable Bash/Cerry prototype is available here:
+
+- Prototype preview: https://3000-03hfl0xpgis1ctush8d092fu1.proxy.onbash.tv/
+- Bash Space: https://bash.tv/chat/03hfl0xpgis1ctush8d092fu1
+
+The final game source is integrated in this repository locally (booth QR-room KOTH queue, operator panel, offline leaderboard, QR winner card, phone-vs-phone server) and is awaiting Ilham's playtest before any GitHub push. Run locally with `npm start`, test with `npm test` (156 tests).
+
+## Booth QR KOTH
+
+The booth big screen shows the champion, streak, queue and a QR room reserved for the next pair. Each player scans with their own phone, enters their queue name, picks a fighter and readies; each phone shows only that player's controls, and the big screen only watches. The winner stays champion, the loser leaves the seat, and the next challenger is called into a new QR room. A direct rematch cannot bypass the queue. Operator force-end/cancel records no result; CSV and remove stay operator-only. A clearly labelled operator local fallback match remains for keyboard/gamepad emergencies, but it is not the booth main flow.
+
+QR rooms need the local booth server: run `npm start` on the booth laptop, open the game from that server, and put the laptop and both phones on the same hotspot/Wi-Fi. The static Cloudflare preview can show the UI and instructions, but it cannot run the WebSocket room by itself.
+
+## Controls
+
+Player 1:
+
+- `A` / `D` — move
+- `W` — jump
+- `S` — block
+- `F` — punch
+- `G` — kick
+- `H` — skill (needs half a HYPE meter)
+
+Player 2:
+
+- Left / Right arrows — move
+- Up arrow — jump
+- Down arrow — block
+- `K` — punch
+- `L` — kick
+- `;` — skill (needs half a HYPE meter)
+
+`Esc` or tapping the timer pauses. Touch uses a generic gamepad layout: left analog stick moves (up jumps, down blocks), right round face buttons are triangle PUNCH, circle KICK, square BLOCK and cross JUMP, with a big yellow SKILL trigger. The stick and action buttons support multi-touch. Gamepad: A punch, B kick, Y skill. Hits and blocks fill the HYPE meter; skills can be blocked and opposing skills clash and cancel.
+
+## How it was made
+
+- Concept, direction, playtesting, and final decisions: Ilham
+- Playable prototype: built with Cerry in Bash
+- Roster artwork, character sprite sheets, and FOXY announcer voice lines: created with Muse
+- JetBrains WebStorm 2026.3.1: used 2026-12-18 to open and inspect the integrated project. Early sessions ran in trial mode; later work continued after Ilham reactivated his licence (trial badge gone, no licence code recorded).
+- Stadium and NEON ARCADE arena polish, booth QR-room KOTH and analog touch controls: implemented by Muse, verified headless with local server end-to-end checks and screenshots in docs/shots/, with the full test suite run in the WebStorm terminal. Physical two-phone, camera-scan, hotspot and Infinix thumb-feel playtests are still pending.
+- Junie and Claude were not used for Hype Fight.
+
+See [docs/WORKFLOW.md](docs/WORKFLOW.md) for the honest workflow record and [docs/ASSETS.md](docs/ASSETS.md) for the asset inventory.
+
+## Assets
+
+- `assets/art/roster.png` — official five-fighter roster artwork
+- `assets/sprites/` — 5 x 4 sprite sheets for FOXY, BOLT, MIMI, BRUNO, and NOCT
+- `assets/audio/foxy-announcer/` — 24 FOXY announcer MP3 lines
+
+## License
+
+MIT, see [LICENSE](LICENSE).

@@ -1,0 +1,29 @@
+{
+  "note": "FOXY announcer voice lines (name -> file). Missing lines are skipped silently.",
+  "lines": {
+    "title": "title.mp3",
+    "select": "select.mp3",
+    "ready": "ready.mp3",
+    "name_foxy": "name_foxy.mp3",
+    "name_bolt": "name_bolt.mp3",
+    "name_mimi": "name_mimi.mp3",
+    "name_bruno": "name_bruno.mp3",
+    "name_noct": "name_noct.mp3",
+    "versus": "versus.mp3",
+    "round_1": "round_1.mp3",
+    "round_2": "round_2.mp3",
+    "round_final": "round_final.mp3",
+    "fight": "fight.mp3",
+    "ko": "ko.mp3",
+    "double_ko": "double_ko.mp3",
+    "time_up": "time_up.mp3",
+    "perfect": "perfect.mp3",
+    "draw": "draw.mp3",
+    "wins": "wins.mp3",
+    "you_win": "you_win.mp3",
+    "new_challenger": "new_challenger.mp3",
+    "new_champion": "new_champion.mp3",
+    "win_streak": "win_streak.mp3",
+    "next_player": "next_player.mp3"
+  }
+}

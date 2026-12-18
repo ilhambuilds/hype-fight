@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+out/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment and secrets
+.env
+.env.*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor local state (keep shared .idea config once WebStorm is really used)
+.idea/workspace.xml
+.idea/shelf/
+*.iml.local
+
+# Temporary files
+tmp/
+*.tmp
+
+# Local credentials and machine state
+*.key
+*.pem
+*.p12
+*.pfx
+credentials*.json
+token*.txt
+clipboard*
+.cache/
+.wrangler/
+.playwright/
+test-results/
+coverage/
+.DS_Store

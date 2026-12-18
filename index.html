@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#060a2a">
+  <title>HYPE FIGHT</title>
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="stylesheet" href="src/ui/styles.css">
+  <link rel="stylesheet" href="src/ui/pixel.css">
+  <link rel="preload" href="assets/fonts/PressStart2P.ttf" as="font" type="font/ttf" crossorigin>
+</head>
+<body>
+  <canvas id="stage" aria-label="Arena"></canvas>
+
+  <div id="rotate-hint" role="status">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M20 9a8 8 0 0 1 0 6M4 9a8 8 0 0 0 0 6"/></svg>
+    <span>Rotate for a bigger fight view</span>
+  </div>
+
+  <!-- TITLE / ATTRACT -->
+  <section id="screen-title" class="screen" data-screen="title">
+    <div class="title-layout">
+      <div class="title-art">
+        <div class="spotlight"></div>
+        <img class="portrait title-foxy" src="assets/roster/foxy.webp" alt="FOXY">
+      </div>
+      <div class="title-side">
+        <h1 class="logo"><span class="logo-hype">HYPE</span><span class="logo-fight">FIGHT</span></h1>
+        <nav class="menu" data-menu>
+          <button class="btn btn-pink" data-action="mode-cpu">VS CPU<small>CPU <span id="cpu-difficulty-label">NORMAL</span></small></button>
+          <button class="btn btn-cyan" data-action="mode-versus">2 PLAYERS<small class="touch-only">same screen</small></button>
+          <button class="btn btn-cyan net-btn" data-action="room">PHONE VS PHONE<small>scan a QR</small></button>
+          <button class="btn btn-yellow" data-action="booth">BOOTH MODE<small>king of the hill</small></button>
+          <div class="menu-row menu-row-4">
+            <button class="btn btn-small btn-ghost" data-action="leaderboard">LEADERBOARD</button>
+            <button class="btn btn-small btn-ghost" data-action="mode-training">TRAINING<small>combo trials</small></button>
+            <button class="btn btn-small btn-ghost" data-action="initial-card">INITIAL CARD<small>QR souvenir</small></button>
+            <button class="btn btn-small btn-ghost" data-action="help">HOW TO PLAY</button>
+          </div>
+          <div class="menu-row menu-row-4">
+            <button class="btn btn-small btn-ghost arena-btn" data-action="arena">ARENA<small id="arena-name">NEON BOOTH</small></button>
+            <button class="btn btn-small btn-ghost" data-action="booth-tools">BOOTH TOOLS<small>queue · board · card</small></button>
+            <button class="btn btn-small btn-ghost" data-action="settings">SETTINGS<small>cpu · sound · access</small></button>
+            <button class="btn btn-small btn-ghost pads-btn" data-action="controllers">GAMEPADS<small><span id="pads-count">0/2</span> ready</small></button>
+          </div>
+        </nav>
+        <p class="press-start keys-only">PRESS <kbd>F</kbd> TO START</p>
+      </div>
+    </div>
+    <button class="icon-btn sound-btn" data-action="toggle-sound" aria-label="Sound on">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="mute" d="M16 9l5 6M21 9l-5 6"/></svg>
+    </button>
+  </section>
+
+  <!-- CHARACTER SELECT -->
+  <section id="screen-select" class="screen" data-screen="select">
+    <header class="select-head">
+      <button class="btn btn-small btn-ghost" data-action="back">BACK</button>
+      <h2>CHOOSE YOUR FIGHTER</h2>
+      <span class="mode-chip" id="mode-chip">VS CPU</span>
+    </header>
+    <div class="select-body">
+      <div class="side-panel p1" id="panel-p1">
+        <div class="panel-tag">P1</div>
+        <div class="panel-art"><img class="portrait" alt=""></div>
+        <div class="panel-info">
+          <div class="panel-name"></div>
+          <div class="panel-title"></div>
+          <div class="stats"></div>
+        </div>
+        <div class="lock-stamp">READY</div>
+      </div>
+      <div class="roster-grid" id="roster-grid"></div>
+      <div class="side-panel p2" id="panel-p2">
+        <div class="panel-tag">CPU</div>
+        <div class="panel-art"><img class="portrait" alt=""></div>
+        <div class="panel-info">
+          <div class="panel-name"></div>
+          <div class="panel-title"></div>
+          <div class="stats"></div>
+        </div>
+        <div class="lock-stamp">READY</div>
+      </div>
+    </div>
+    <p class="select-hint" id="select-hint"></p>
+  </section>
+
+  <!-- BOOTH (king of the hill) -->
+  <section id="screen-booth" class="screen" data-screen="booth">
+    <header class="select-head">
+      <button class="btn btn-small btn-ghost" data-action="title">BACK</button>
+      <h2>KING OF THE HILL</h2>
+      <span></span>
+    </header>
+    <div class="booth-body">
+      <div class="booth-card champ-card">
+        <div class="card-label">CHAMPION</div>
+        <div class="champ-row">
+          <img class="champ-face" id="champ-face" alt="">
+          <div>
+            <div class="champ-name" id="champ-name">NO CHAMPION</div>
+            <div class="champ-streak" id="champ-streak"></div>
+          </div>
+        </div>
+        <div class="card-label">NEXT MATCH</div>
+        <div class="next-match" id="next-match"></div>
+        <div class="booth-qr-panel" id="booth-qr-panel">
+          <div class="booth-qr" id="booth-qr" aria-label="QR code for the next booth room"></div>
+          <div class="booth-qr-copy">
+            <div class="booth-room-code" id="booth-room-code">QR ROOM</div>
+            <p class="booth-room-status" id="booth-room-status" aria-live="polite">Join the line. The next two players scan with their own phones.</p>
+            <p class="booth-server-note" id="booth-server-note">Booth QR needs the local game server on this laptop and phones on the same hotspot/Wi-Fi. Static preview cannot run the room by itself.</p>
+          </div>
+        </div>
+        <nav class="menu" data-menu>
+          <button class="btn btn-pink" data-action="booth-start" id="booth-start">OPEN QR ROOM</button>
+          <div class="menu-row">
+            <button class="btn btn-small btn-ghost" data-action="leaderboard">LEADERBOARD</button>
+            <button class="btn btn-small btn-ghost" data-action="initial-card">INITIAL CARD</button>
+          </div>
+        </nav>
+      </div>
+      <div class="booth-card queue-card">
+        <div class="card-label">LINE <span id="queue-count"></span></div>
+        <form id="join-form" class="join-form" autocomplete="off">
+          <input id="join-name" maxlength="10" placeholder="YOUR NAME" aria-label="Your name" enterkeyhint="done">
+          <button class="btn btn-small btn-cyan" type="submit">JOIN</button>
+        </form>
+        <p class="op-linked-note">Sign up at the operator desk</p>
+        <p class="join-msg" id="join-msg" role="status"></p>
+        <ol class="queue-list" id="queue-list"></ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEADERBOARD -->
+  <section id="screen-leaderboard" class="screen" data-screen="leaderboard">
+    <header class="select-head">
+      <button class="btn btn-small btn-ghost" data-action="leaderboard-back">BACK</button>
+      <h2>LEADERBOARD</h2>
+      <span class="mode-chip">THIS BOOTH</span>
+    </header>
+    <div class="board-wrap">
+      <table class="board">
+        <thead><tr><th>#</th><th></th><th class="left">NAME</th><th>W</th><th>L</th><th>BEST</th><th>ACC</th><th class="wide-only">DMG</th></tr></thead>
+        <tbody id="board-body"></tbody>
+      </table>
+      <p class="board-empty" id="board-empty">No wins yet. Win a booth match to get on the board.</p>
+    </div>
+  </section>
+
+  <!-- PHONE VS PHONE -->
+  <section id="screen-room" class="screen" data-screen="room">
+    <header class="select-head">
+      <button class="btn btn-small btn-ghost" data-action="room-leave">LEAVE</button>
+      <h2 id="room-title">PHONE VS PHONE</h2>
+      <span class="mode-chip" id="room-code-chip">SAME WI-FI</span>
+    </header>
+    <div class="room-body">
+      <div class="room-start" id="room-start">
+        <label class="room-label" for="room-name">YOUR NAME</label>
+        <input id="room-name" class="room-input" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="PLAYER">
+        <div class="room-actions">
+          <button class="btn btn-pink" data-action="room-create">CREATE ROOM<small>you are P1</small></button>
+          <button class="btn btn-cyan" data-action="room-screen">BIG SCREEN<small>laptop shows the fight</small></button>
+        </div>
+        <form id="room-join-form" class="room-join">
+          <input id="room-code" class="room-input code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code">
+          <button class="btn btn-yellow" type="submit">JOIN</button>
+        </form>
+        <p class="room-note" id="room-server-note"></p>
+        <p class="room-error" id="room-error" role="alert"></p>
+      </div>
+      <div class="room-lobby" id="room-lobby" hidden>
+        <div class="room-join-box">
+          <div class="room-qr" id="room-qr"></div>
+          <div class="room-big-code" id="room-big-code">----</div>
+          <div class="room-url" id="room-url"></div>
+        </div>
+        <div class="room-main">
+          <div class="room-seats" id="room-seats"></div>
+          <div class="room-me" id="room-me">
+            <div class="room-picks" id="room-picks"></div>
+            <div class="room-me-row">
+              <input id="room-myname" class="room-input small" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="NAME" aria-label="Your name">
+              <button class="btn btn-pink" id="room-ready" data-action="room-ready">READY!</button>
+            </div>
+          </div>
+          <p class="room-watch" id="room-watch" hidden>This screen shows the fight. Players use their phones.</p>
+          <p class="room-status" id="room-status" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VS SPLASH -->
+  <section id="screen-vs" class="screen" data-screen="vs">
+    <div class="vs-layout">
+      <div class="vs-side p1"><img class="portrait" alt=""><div class="vs-name"></div></div>
+      <div class="vs-mark">VS</div>
+      <div class="vs-side p2"><img class="portrait" alt=""><div class="vs-name"></div></div>
+    </div>
+  </section>
+
+  <!-- WINNER -->
+  <section id="screen-winner" class="screen" data-screen="winner">
+    <div class="winner-layout">
+      <div class="winner-art">
+        <div class="spotlight"></div>
+        <img class="portrait winner-img" alt="">
+      </div>
+      <div class="winner-side">
+        <div class="winner-tag" id="winner-tag">P1</div>
+        <h2 class="winner-name" id="winner-name">FOXY WINS!</h2>
+        <div class="winner-score" id="winner-score">2 – 1</div>
+        <div class="winner-streak" id="winner-streak"></div>
+        <div class="debrief" id="debrief" aria-label="Match debrief"></div>
+        <nav class="menu" data-menu>
+          <button class="btn btn-pink" data-action="booth-next" data-booth-only>NEXT MATCH</button>
+          <button class="btn btn-pink" data-action="rematch" data-quick-only>REMATCH</button>
+          <button class="btn btn-cyan" data-action="next" data-quick-only>NEXT CHALLENGER</button>
+          <div class="menu-row">
+            <button class="btn btn-small btn-cyan" data-action="cards">QR CARDS</button>
+            <button class="btn btn-small btn-ghost" data-action="leaderboard" data-booth-only>LEADERBOARD</button>
+            <button class="btn btn-small btn-ghost" data-action="title" data-quick-only>TITLE</button>
+          </div>
+        </nav>
+      </div>
+    </div>
+  </section>
+
+  <!-- FIGHT OVERLAYS -->
+  <button id="pause-btn" class="icon-btn" data-action="pause" aria-label="Pause">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+  </button>
+
+  <div id="touch-controls" aria-label="Touch controls">
+    <div class="tset tset-p1" data-player="0">
+      <span class="tset-tag">P1</span>
+      <div class="analog-wrap">
+        <button class="analog-stick" data-analog aria-label="P1 analog stick, left and right move, up jumps, down blocks">
+          <span class="analog-ring" aria-hidden="true"><i class="tick tick-up"></i><i class="tick tick-right"></i><i class="tick tick-down"></i><i class="tick tick-left"></i></span>
+          <span class="analog-cap" aria-hidden="true"><i></i></span>
+        </button>
+        <span class="analog-label">MOVE · UP JUMP · DOWN BLOCK</span>
+      </div>
+      <div class="face-cluster" aria-label="P1 action buttons">
+        <button class="tbtn face-btn face-skill t-skill" data-touch="skill" aria-label="P1 skill"><span class="face-icon" aria-hidden="true">★</span><span class="face-label">SKILL</span></button>
+        <button class="tbtn face-btn face-punch t-punch" data-touch="punch" aria-label="P1 punch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 21 20H3z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg><span class="face-label">PUNCH</span></button>
+        <button class="tbtn face-btn face-kick t-kick" data-touch="kick" aria-label="P1 kick"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="face-label">KICK</span></button>
+        <button class="tbtn face-btn face-block t-block" data-touch="block" aria-label="P1 block"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="face-label">BLOCK</span></button>
+        <button class="tbtn face-btn face-jump t-jump" data-touch="up" aria-label="P1 jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span class="face-label">JUMP</span></button>
+      </div>
+    </div>
+    <div class="tset tset-p2" data-player="1">
+      <span class="tset-tag">P2</span>
+      <div class="analog-wrap">
+        <button class="analog-stick" data-analog aria-label="P2 analog stick, left and right move, up jumps, down blocks">
+          <span class="analog-ring" aria-hidden="true"><i class="tick tick-up"></i><i class="tick tick-right"></i><i class="tick tick-down"></i><i class="tick tick-left"></i></span>
+          <span class="analog-cap" aria-hidden="true"><i></i></span>
+        </button>
+        <span class="analog-label">MOVE · UP JUMP · DOWN BLOCK</span>
+      </div>
+      <div class="face-cluster" aria-label="P2 action buttons">
+        <button class="tbtn face-btn face-skill t-skill" data-touch="skill" aria-label="P2 skill"><span class="face-icon" aria-hidden="true">★</span><span class="face-label">SKILL</span></button>
+        <button class="tbtn face-btn face-punch t-punch" data-touch="punch" aria-label="P2 punch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 21 20H3z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg><span class="face-label">PUNCH</span></button>
+        <button class="tbtn face-btn face-kick t-kick" data-touch="kick" aria-label="P2 kick"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="face-label">KICK</span></button>
+        <button class="tbtn face-btn face-block t-block" data-touch="block" aria-label="P2 block"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="face-label">BLOCK</span></button>
+        <button class="tbtn face-btn face-jump t-jump" data-touch="up" aria-label="P2 jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span class="face-label">JUMP</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ATTRACT DEMO OVERLAY -->
+  <div id="attract" aria-live="polite">
+    <div class="attract-cta"><span class="attract-demo">DEMO</span><span class="keys-only">PRESS ANY BUTTON</span><span class="touch-only">TAP TO PLAY</span></div>
+  </div>
+
+  <!-- MODALS -->
+  <div id="modal-pause" class="modal" role="dialog" aria-label="Paused">
+    <div class="modal-card">
+      <h2>PAUSED</h2>
+      <p class="op-only-note">THE OPERATOR PAUSED THE MATCH</p>
+      <nav class="menu" data-menu>
+        <button class="btn btn-pink" data-action="resume">RESUME</button>
+        <button class="btn btn-cyan" data-action="training-reset" data-training-only>RESET TRIAL</button>
+        <button class="btn btn-cyan" data-action="training-select" data-training-only>CHANGE FIGHTER</button>
+        <button class="btn btn-ghost" data-action="settings">SETTINGS</button>
+        <button class="btn btn-ghost" data-action="quit">QUIT TO TITLE</button>
+      </nav>
+    </div>
+  </div>
+
+
+  <div id="modal-arena" class="modal" role="dialog" aria-label="Choose arena">
+    <div class="modal-card arena-card">
+      <h2>CHOOSE ARENA</h2>
+      <div class="arena-wrap" data-menu>
+        <div class="arena-grid" id="arena-grid"></div>
+        <button class="btn btn-pink" data-action="close-modal">DONE</button>
+      </div>
+    </div>
+  </div>
+ <div id="modal-operator" class="modal" role="dialog" aria-label="Operator">
+    <div class="modal-card">
+      <h2>OPERATOR</h2>
+      <nav class="menu" data-menu>
+        <button class="btn btn-cyan" data-action="open-operator">OPEN OPERATOR SCREEN</button>
+        <button class="btn btn-ghost" data-action="csv-board">DOWNLOAD LEADERBOARD CSV</button>
+        <button class="btn btn-ghost" data-action="csv-matches">DOWNLOAD MATCHES CSV</button>
+        <button class="btn btn-ghost" data-action="op-force-end">FORCE END / CANCEL ROOM</button>
+        <button class="btn btn-ghost" data-action="op-local-fallback">OPERATOR LOCAL FALLBACK MATCH</button>
+        <button class="btn btn-ghost" data-action="op-skip">SKIP NEXT IN LINE</button>
+        <button class="btn btn-ghost" data-action="op-clear-queue">CLEAR LINE</button>
+        <button class="btn btn-ghost" data-action="op-reset-champ">REMOVE CHAMPION</button>
+        <button class="btn btn-ghost btn-danger" data-action="op-reset-board" id="op-reset-board">ERASE LEADERBOARD</button>
+        <button class="btn btn-pink" data-action="close-modal">DONE</button>
+      </nav>
+    </div>
+  </div>
+
+  <div id="modal-pads" class="modal" role="dialog" aria-label="Controllers">
+    <div class="modal-card pads-card">
+      <h2>CONTROLLERS</h2>
+      <div class="pads-slots">
+        <div class="pad-slot p1" id="pad-slot-0"><b>P1</b><span class="pad-state">PRESS A BUTTON</span><small class="pad-name"></small></div>
+        <div class="pad-slot p2" id="pad-slot-1"><b>P2</b><span class="pad-state">PRESS A BUTTON</span><small class="pad-name"></small></div>
+      </div>
+      <dl class="pads-map">
+        <dt>Move</dt><dd>STICK / D-PAD</dd>
+        <dt>Jump</dt><dd>UP</dd>
+        <dt>Block</dt><dd>DOWN / LB / RB</dd>
+        <dt>Punch</dt><dd>A / X</dd>
+        <dt>Kick</dt><dd>B / Y</dd>
+        <dt>Pause</dt><dd>START</dd>
+      </dl>
+      <p class="help-note">Plug in a USB or Bluetooth gamepad or arcade stick, then press any button on it. Pad 1 plays P1, pad 2 plays P2. Arcade panels wired as a keyboard use the P1 / P2 keys.</p>
+      <nav class="menu" data-menu>
+        <button class="btn btn-pink" data-action="close-modal">DONE</button>
+      </nav>
+    </div>
+  </div>
+
+  <div id="modal-pin" class="modal" role="dialog" aria-label="Operator PIN">
+    <div class="modal-card">
+      <h2>OPERATOR PIN</h2>
+      <form id="pin-form" class="join-form" autocomplete="off">
+        <input id="pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" aria-label="Operator PIN">
+        <button class="btn btn-small btn-cyan" type="submit">OK</button>
+      </form>
+      <p class="join-msg" id="pin-msg" role="status"></p>
+      <nav class="menu" data-menu>
+        <button class="btn btn-ghost" data-action="close-modal">CANCEL</button>
+      </nav>
+    </div>
+  </div>
+
+  <div id="modal-cards" class="modal" role="dialog" aria-label="Player cards">
+    <div class="modal-card cards-card">
+      <h2>SCAN YOUR CARD</h2>
+      <div class="card-modes" id="card-modes"></div>
+      <p class="card-mode-help" id="card-mode-help"></p>
+      <div class="qr-cards" id="qr-cards"></div>
+      <nav class="menu" data-menu>
+        <button class="btn btn-pink" data-action="close-modal">DONE</button>
+      </nav>
+    </div>
+  </div>
+
+  <div id="modal-booth-tools" class="modal" role="dialog" aria-label="Booth tools">
+    <div class="modal-card">
+      <h2>BOOTH TOOLS</h2>
+      <nav class="menu" data-menu>
+        <button class="btn btn-cyan" data-action="queue">QUEUE / LINE</button>
+        <button class="btn btn-cyan" data-action="leaderboard">LEADERBOARD</button>
+        <button class="btn btn-cyan" data-action="board">SPECTATOR BOARD</button>
+        <button class="btn btn-pink" data-action="initial-card">INITIAL QR CARD</button>
+        <button class="btn btn-ghost" data-action="close-modal">DONE</button>
+      </nav>
+    </div>
+  </div>
+
+  <div id="modal-initial-card" class="modal" role="dialog" aria-label="Initial QR card">
+    <div class="modal-card cards-card">
+      <h2>INITIAL CARD</h2>
+      <p class="card-mode-help">Your Hype Fight player card. Type 3 initials, pick your fighter, scan the QR.</p>
+      <form id="initial-form" class="join-form initial-form" autocomplete="off">
+        <input id="initial-input" maxlength="3" placeholder="FOX" aria-label="Your initials" aria-describedby="initial-msg" enterkeyhint="done">
+        <button class="btn btn-small btn-cyan" type="submit">MAKE QR</button>
+      </form>
+      <div class="initial-fighters" role="group" aria-label="Pick your fighter">
+        <button class="btn btn-small btn-ghost" data-action="initial-fighter" data-fighter="foxy">FOXY</button>
+        <button class="btn btn-small btn-ghost" data-action="initial-fighter" data-fighter="bolt">BOLT</button>
+        <button class="btn btn-small btn-ghost" data-action="initial-fighter" data-fighter="mimi">MIMI</button>
+        <button class="btn btn-small btn-ghost" data-action="initial-fighter" data-fighter="bruno">BRUNO</button>
+        <button class="btn btn-small btn-ghost" data-action="initial-fighter" data-fighter="noct">NOCT</button>
+      </div>
+      <p class="join-msg" id="initial-msg" role="status"></p>
+      <div class="qr-cards" id="initial-qr"></div>
+      <nav class="menu" data-menu>
+        <button class="btn btn-pink" data-action="close-modal">DONE</button>
+      </nav>
+    </div>
+  </div>
+
+  <div id="modal-settings" class="modal" role="dialog" aria-label="Settings">
+    <div class="modal-card settings-card">
+      <h2>SETTINGS</h2>
+      <p class="card-mode-help">Saved on this device. CPU level applies to the next VS CPU fight.</p>
+      <nav class="menu settings-menu" data-menu>
+        <button class="btn btn-cyan setting-btn" data-action="setting-difficulty"><span>CPU LEVEL</span><b id="setting-difficulty">NORMAL</b></button>
+        <button class="btn btn-cyan setting-btn" data-action="setting-reduce-motion"><span>REDUCE MOTION<small>no shake · flash · confetti</small></span><b id="setting-reduceMotion">OFF</b></button>
+        <button class="btn btn-cyan setting-btn" data-action="setting-colorblind"><span>COLORBLIND HP<small>stripes vs dots, not colour only</small></span><b id="setting-colorblindHp">OFF</b></button>
+        <button class="btn btn-cyan setting-btn" data-action="setting-performance"><span>PERFORMANCE<small>auto · full · low for weak phones</small></span><b id="setting-performance">AUTO</b></button>
+        <button class="btn btn-cyan setting-btn" data-action="setting-sound"><span>SOUND<small>effects + FOXY announcer</small></span><b id="setting-sound">ON</b></button>
+        <button class="btn btn-cyan setting-btn" data-action="setting-music"><span>MUSIC<small>background loop only</small></span><b id="setting-music">ON</b></button>
+        <button class="btn btn-pink" data-action="close-settings">DONE</button>
+      </nav>
+    </div>
+  </div>
+
+  <div id="modal-help" class="modal" role="dialog" aria-label="How to play">
+    <div class="modal-card help-card">
+      <h2>HOW TO PLAY</h2>
+      <div class="help-grid keys-only">
+        <div class="help-col p1">
+          <h3>P1</h3>
+          <dl>
+            <dt>Move</dt><dd><kbd>A</kbd><kbd>D</kbd></dd>
+            <dt>Jump</dt><dd><kbd>W</kbd></dd>
+            <dt>Block</dt><dd><kbd>S</kbd></dd>
+            <dt>Punch</dt><dd><kbd>F</kbd></dd>
+            <dt>Kick</dt><dd><kbd>G</kbd></dd>
+            <dt>Skill</dt><dd><kbd>H</kbd></dd>
+          </dl>
+        </div>
+        <div class="help-col p2">
+          <h3>P2</h3>
+          <dl>
+            <dt>Move</dt><dd><kbd>←</kbd><kbd>→</kbd></dd>
+            <dt>Jump</dt><dd><kbd>↑</kbd></dd>
+            <dt>Block</dt><dd><kbd>↓</kbd></dd>
+            <dt>Punch</dt><dd><kbd>K</kbd></dd>
+            <dt>Kick</dt><dd><kbd>L</kbd></dd>
+            <dt>Skill</dt><dd><kbd>;</kbd></dd>
+          </dl>
+        </div>
+      </div>
+      <p class="help-note touch-only">Left thumb: analog stick moves, push up to jump, push down to block. Right thumb: triangle PUNCH, circle KICK, square BLOCK, cross JUMP, big yellow SKILL. Hold the stick and tap actions at the same time.</p>
+      <p class="help-note touch-only">BOOTH and PHONE VS PHONE: each phone shows only your own analog stick and buttons. Local 2 PLAYERS fallback keeps one compact set per half.</p>
+      <p class="help-note">Gamepad or arcade stick: pad 1 is P1, pad 2 is P2. Stick moves, up jumps, down blocks · A punch · B kick · Y skill · START pause.</p>
+      <p class="help-note keys-only">Hold block while facing your rival. <kbd>Esc</kbd> pauses.</p>
+      <p class="help-note">SKILL: hits and blocks fill your HYPE meter. Half a bar casts your fighter skill, every fighter skill looks different. Skills can be blocked, and opposing skills clash and cancel.</p>
+      <p class="help-note">Win 2 of 3 rounds. 60 seconds per round.</p>
+      <p class="help-note">TRAINING COMBO: follow the glowing move sequence against a dummy that never attacks. Clean hits only, 3 seconds between hits.</p>
+      <nav class="menu" data-menu>
+        <button class="btn btn-pink" data-action="close-help">GOT IT</button>
+      </nav>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
