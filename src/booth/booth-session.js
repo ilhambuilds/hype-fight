@@ -10,9 +10,10 @@ export const MAX_QUEUE = 30;
 export const CPU_NAME = 'CPU';
 
 import { cooldownLeft, normalizeRules } from './rules.js';
+import { expectedBoothPair } from './booth-qr.js';
 
 export function createBooth() {
-  return { champion: null, streak: 0, queue: [], current: null, blocked: [], lastPlayed: {} };
+  return { champion: null, streak: 0, queue: [], current: null, blocked: [], lastPlayed: {}, lobbySkips: {}, lobbyCall: null };
 }
 
 /** Booth names are trimmed, upper-case letters/digits/space/.-_ only. */
@@ -93,6 +94,9 @@ export function startNextMatch(booth) {
   if (!next) return null;
   for (const name of [next.p1, next.p2]) removeFromQueue(booth, name);
   booth.current = { ...next };
+  booth.lobbyCall = null;
+  booth.lobbySkips ??= {};
+  for (const name of [next.p1, next.p2]) delete booth.lobbySkips[name];
   return booth.current;
 }
 
@@ -168,9 +172,62 @@ export function disqualify(booth, side, opts = {}) {
 
 export function clearQueue(booth) {
   booth.queue.length = 0;
+  booth.lobbyCall = null;
 }
+
+/** Start (or keep) the 20-second READY call for the expected booth pair. */
+export function ensureLobbyCall(booth, pair = expectedBoothPair(booth), now = Date.now(), seconds = 20) {
+  if (!pair?.length) { booth.lobbyCall = null; return null; }
+  const key = pair.join('\u0000');
+  if (booth.lobbyCall?.key !== key) booth.lobbyCall = { key, pair: [...pair], deadline: now + seconds * 1000, seconds };
+  return booth.lobbyCall;
+}
+
+export function lobbySecondsLeft(booth, now = Date.now()) {
+  return booth.lobbyCall ? Math.max(0, Math.ceil((booth.lobbyCall.deadline - now) / 1000)) : 0;
+}
+
+/**
+ * READY timeout: first miss goes to the back of the line, second miss is
+ * removed. A champion who misses steps down; ready players keep their place.
+ */
+export function applyLobbyTimeout(booth, readyNames = [], now = Date.now()) {
+  const call = booth.lobbyCall;
+  if (!call || now < call.deadline) return null;
+  const ready = new Set(readyNames);
+  booth.lobbySkips ??= {};
+  const timedOut = call.pair.filter((name) => !ready.has(name));
+  const skipped = [];
+  const removed = [];
+  for (const name of call.pair) if (ready.has(name)) delete booth.lobbySkips[name];
+  for (const name of timedOut) {
+    booth.lobbySkips[name] = (booth.lobbySkips[name] ?? 0) + 1;
+    const secondMiss = booth.lobbySkips[name] >= 2;
+    if (booth.champion === name) { booth.champion = null; booth.streak = 0; }
+    removeFromQueue(booth, name);
+    if (secondMiss) { removed.push(name); delete booth.lobbySkips[name]; }
+    else { booth.queue.push(name); skipped.push(name); }
+  }
+  booth.lobbyCall = null;
+  return { timedOut, skipped, removed, pair: expectedBoothPair(booth) };
+}
+
+export function averageMatchSeconds(history = [], fallback = 120) {
+  const values = history.map((h) => Number(h?.durationSeconds)).filter((n) => Number.isFinite(n) && n > 0 && n <= 600);
+  return values.length ? values.reduce((a, b) => a + b, 0) / values.length : fallback;
+}
+
+/** Estimated minutes until this queue position is called. */
+export function estimatedWaitMinutes(booth, queueIndex, history = [], fallbackSeconds = 120) {
+  if (queueIndex < 0) return 0;
+  const calledNow = booth.champion ? 1 : 2;
+  const matchesAhead = queueIndex < calledNow ? 0 : booth.champion ? queueIndex : queueIndex - 1;
+  return Math.ceil((matchesAhead * averageMatchSeconds(history, fallbackSeconds)) / 60);
+}
+
 
 export function resetChampion(booth) {
   booth.champion = null;
   booth.streak = 0;
+  booth.lobbyCall = null;
 }

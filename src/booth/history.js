@@ -23,7 +23,7 @@ export function historyToCsv(history) {
   const head = [
     '#', 'time', 'p1', 'p1 fighter', 'p2', 'p2 fighter', 'result', 'winner', 'score',
     'p1 accuracy %', 'p1 hits', 'p1 attacks', 'p1 blocks', 'p1 damage',
-    'p2 accuracy %', 'p2 hits', 'p2 attacks', 'p2 blocks', 'p2 damage', 'note',
+    'p2 accuracy %', 'p2 hits', 'p2 attacks', 'p2 blocks', 'p2 damage', 'duration seconds', 'note',
   ];
   const st = (x) => (x ? [x.accuracy, x.hits, x.attacks, x.blocks, Math.round(x.damage)] : ['', '', '', '', '']);
   const rows = [...history].reverse().map((h) => [
@@ -38,6 +38,7 @@ export function historyToCsv(history) {
     h.score,
     ...st(h.s1),
     ...st(h.s2),
+    h.durationSeconds ?? '',
     h.note,
   ]);
   return [head, ...rows].map((r) => r.map(cell).join(',')).join('\n');

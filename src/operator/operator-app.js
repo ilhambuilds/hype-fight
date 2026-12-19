@@ -190,6 +190,8 @@ class OperatorApp {
     $('rules-form').onsubmit = async (e) => {
       e.preventDefault();
       await this.cmd('rules', {
+        roundSeconds: $('r-round').value,
+        maxMatchSeconds: $('r-cap').value,
         maxStreak: $('r-streak').value,
         cooldownMin: $('r-cool').value,
         blockOnDq: $('r-block').checked,
@@ -306,6 +308,7 @@ class OperatorApp {
           .map(
             (n, i) =>
               `<li class="${upNext.has(n) ? 'up' : ''}"><span class="qn">${i + 1}</span><span class="name">${esc(n)}</span>` +
+              `<small>Estimated wait: ~${s.queueWaits?.[i]?.minutes ?? 0} min</small>` +
               `<button data-q="up" data-name="${esc(n)}" aria-label="Move ${esc(n)} up" ${i === 0 ? 'disabled' : ''}>▲</button>` +
               `<button data-q="down" data-name="${esc(n)}" aria-label="Move ${esc(n)} down" ${i === b.queue.length - 1 ? 'disabled' : ''}>▼</button>` +
               `<button data-q="remove" data-name="${esc(n)}" aria-label="Remove ${esc(n)}">X</button>` +
@@ -319,6 +322,8 @@ class OperatorApp {
       : '<li class="empty">Nobody blocked</li>';
 
     if (!this.rulesDirty) {
+      $('r-round').value = s.rules.roundSeconds ?? 35;
+      $('r-cap').value = s.rules.maxMatchSeconds ?? 120;
       $('r-streak').value = s.rules.maxStreak;
       $('r-cool').value = s.rules.cooldownMin;
       $('r-block').checked = s.rules.blockOnDq;

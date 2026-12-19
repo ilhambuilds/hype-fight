@@ -657,3 +657,5 @@ body.reduce-motion .confetti { display: none; }
   .setting-btn { gap: 6px; }
   .setting-btn b { min-width: 58px; }
 }
+
+.queue-list small { color: rgba(255,255,255,.72); font-size: 11px; white-space: nowrap; }

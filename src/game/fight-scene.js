@@ -31,7 +31,8 @@ export class FightScene {
    * @param {{p1:string,p2:string,mode:'cpu'|'versus'|'training',input:import('../input/input-manager.js').InputManager,
    *          arena?:Arena, onEvent?:(e:object)=>void}} opts
    */
-  constructor({ p1, p2, mode, input, arena, onEvent, labels, net = null, settings = null }) {
+  constructor({ p1, p2, mode, input, arena, onEvent, labels, net = null, settings = null, ruleset = null }) {
+    this.ruleset = ruleset;
     this.settings = settings ?? {};
     this.net = net; // Lockstep for phone vs phone (mode 'net')
     this.labels = labels ?? ['P1', mode === 'cpu' ? 'CPU' : mode === 'training' ? 'DUMMY' : 'P2'];
@@ -49,7 +50,7 @@ export class FightScene {
 
   start(p1, p2) {
     loadFighterClips();
-    this.match = createMatch({ p1, p2 });
+    this.match = createMatch({ p1, p2, ruleset: this.ruleset });
     this.training = this.mode === 'training' ? createTrainingState() : null;
     this.trainingJumpFrame = -999;
     if (this.training) {

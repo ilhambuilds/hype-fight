@@ -17,6 +17,10 @@ import {
   reportResult,
   resetChampion,
   startNextMatch,
+  applyLobbyTimeout,
+  ensureLobbyCall,
+  estimatedWaitMinutes,
+  lobbySecondsLeft,
 } from './booth-session.js';
 import { createLeaderboard, leaderboardToCsv, playerAccuracy, rankPlayers, recordResult, removeBoardEntry } from './leaderboard.js';
 import { accuracy } from '../core/match.js';
@@ -36,6 +40,9 @@ export class BoothUI {
     this.booth.current = null; // a match never survives a reload
     this.booth.blocked ??= [];
     this.booth.lastPlayed ??= {};
+    this.booth.lobbySkips ??= {};
+    this.booth.lobbyCall = null; // a READY call never survives a reload
+    this.matchStartedAt = null;
     this.rules = normalizeRules(saved?.rules);
     this.history = Array.isArray(saved?.history) ? saved.history : [];
     this.board = saved?.board?.players ? saved.board : createLeaderboard();
@@ -107,14 +114,34 @@ export class BoothUI {
   /** Returns the match to start, or null. */
   startMatch() {
     const m = startNextMatch(this.booth);
+    this.matchStartedAt = m ? Date.now() : null;
     this.save();
     return m;
   }
 
+  durationSeconds() {
+    return this.matchStartedAt ? Math.max(1, Math.round((Date.now() - this.matchStartedAt) / 1000)) : null;
+  }
+
+  ensureLobbyCall(now = Date.now()) {
+    return ensureLobbyCall(this.booth, this.expectedPair(), now, 20);
+  }
+
+  lobbySecondsLeft(now = Date.now()) {
+    return lobbySecondsLeft(this.booth, now);
+  }
+
+  applyLobbyTimeout(readyNames, now = Date.now()) {
+    const result = applyLobbyTimeout(this.booth, readyNames, now);
+    if (result) this.saveAndRender();
+    return result;
+  }
+
   cancelMatch(log = false, picks = []) {
     const m = this.booth.current;
-    if (m && log) addHistory(this.history, { p1: m.p1, p2: m.p2, f1: picks[0] ?? null, f2: picks[1] ?? null, outcome: 'cancelled', note: 'cancelled by operator' });
+    if (m && log) addHistory(this.history, { p1: m.p1, p2: m.p2, f1: picks[0] ?? null, f2: picks[1] ?? null, outcome: 'cancelled', note: 'cancelled by operator', durationSeconds: this.durationSeconds() });
     cancelMatch(this.booth);
+    this.matchStartedAt = null;
     this.saveAndRender();
   }
 
@@ -140,7 +167,9 @@ export class BoothUI {
       winner: result.draw ? null : [m.p1, m.p2][winnerSide],
       score,
       note: result.retired ? `${result.retired} reached the streak limit` : '',
+      durationSeconds: this.durationSeconds(),
     });
+    this.matchStartedAt = null;
     this.saveAndRender();
     return result;
   }
@@ -167,7 +196,9 @@ export class BoothUI {
       outcome: 'dq',
       winner: [m.p1, m.p2][1 - side],
       note: `${result.dq} disqualified${note ? `: ${note}` : ''}${this.rules.blockOnDq ? ' (blocked)' : ''}`,
+      durationSeconds: this.durationSeconds(),
     });
+    this.matchStartedAt = null;
     this.saveAndRender();
     return result;
   }
@@ -234,6 +265,9 @@ export class BoothUI {
       board: rankPlayers(this.board, 20).map((p) => ({ ...p, accuracy: playerAccuracy(p) })),
       boardCsv: leaderboardToCsv(this.board),
       fighters: this.fighters,
+      queueWaits: this.booth.queue.map((name, i) => ({ name, minutes: estimatedWaitMinutes(this.booth, i, this.history, this.rules.maxMatchSeconds) })),
+      lobbyCall: this.booth.lobbyCall,
+      lobbySecondsLeft: this.lobbySecondsLeft(),
     };
   }
 
@@ -323,8 +357,8 @@ export class BoothUI {
     el.list.innerHTML = booth.queue.length
       ? booth.queue
           .map(
-            (n) =>
-              `<li class="${upNext.has(n) ? 'up-next' : ''}"><span>${escapeHtml(n)}</span></li>`,
+            (n, i) =>
+              `<li class="${upNext.has(n) ? 'up-next' : ''}"><span>${escapeHtml(n)}</span><small>Estimated wait: ~${estimatedWaitMinutes(booth, i, this.history, this.rules.maxMatchSeconds)} min</small></li>`,
           )
           .join('')
       : '<p class="queue-empty">Nobody waiting.</p>';

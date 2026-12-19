@@ -64,7 +64,7 @@ test('blocking the champion removes the crown; line order can be changed', () =>
 });
 
 test('rules are clamped to safe values', () => {
-  assert.deepEqual(normalizeRules({ maxStreak: -3, cooldownMin: 999, blockOnDq: 0 }), { maxStreak: 0, cooldownMin: 120, blockOnDq: false, cardBase: '' });
+  assert.deepEqual(normalizeRules({ maxStreak: -3, cooldownMin: 999, blockOnDq: 0 }), { roundSeconds: 35, maxMatchSeconds: 120, maxStreak: 0, cooldownMin: 120, blockOnDq: false, cardBase: '' });
   assert.equal(normalizeRules({ maxStreak: 'x' }).maxStreak, 5);
   assert.equal(normalizeRules({ cardBase: 'https://hype.example/game' }).cardBase, 'https://hype.example/game');
   assert.equal(normalizeRules({ cardBase: 'javascript:alert(1)' }).cardBase, '');

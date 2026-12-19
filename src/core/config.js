@@ -15,6 +15,28 @@ export const STAGE = Object.freeze({
 
 export const ROUND_SECONDS = 60;
 export const ROUNDS_TO_WIN = 2; // best of three
+
+/** Match timing presets. Arcade defaults stay untouched; booth KOTH is capped. */
+export const RULES = Object.freeze({
+  arcade: Object.freeze({ roundSeconds: ROUND_SECONDS, roundsToWin: ROUNDS_TO_WIN, maxMatchSeconds: 0, suddenDeathSeconds: 0, lobbyReadySeconds: 0 }),
+  booth: Object.freeze({ roundSeconds: 35, roundsToWin: 2, maxMatchSeconds: 120, suddenDeathSeconds: 10, lobbyReadySeconds: 20 }),
+});
+
+const clampTiming = (v, lo, hi, fallback) => {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
+};
+
+/** Operator-adjustable booth timing, clamped to the event-safe ranges. */
+export function normalizeBoothTiming(raw = {}) {
+  return {
+    roundSeconds: clampTiming(raw.roundSeconds, 20, 60, RULES.booth.roundSeconds),
+    roundsToWin: RULES.booth.roundsToWin,
+    maxMatchSeconds: clampTiming(raw.maxMatchSeconds, 60, 180, RULES.booth.maxMatchSeconds),
+    suddenDeathSeconds: RULES.booth.suddenDeathSeconds,
+    lobbyReadySeconds: RULES.booth.lobbyReadySeconds,
+  };
+}
 export const MAX_HP = 100;
 
 export const PHYSICS = Object.freeze({

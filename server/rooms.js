@@ -7,6 +7,16 @@ export const ROOM_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I / O (look like 1
 export const INPUT_DELAY = 4; // frames (~67 ms) of input delay, hides Wi-Fi jitter
 export const FIGHTER_IDS = ['foxy', 'bolt', 'mimi', 'bruno', 'noct'];
 const NAME_MAX = 10;
+const clamp = (v, lo, hi, fallback) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback; };
+export function cleanBoothRules(raw = {}) {
+  return {
+    roundSeconds: clamp(raw.roundSeconds, 20, 60, 35),
+    roundsToWin: 2,
+    maxMatchSeconds: clamp(raw.maxMatchSeconds, 60, 180, 120),
+    suddenDeathSeconds: 10,
+    lobbyReadySeconds: 20,
+  };
+}
 
 export function cleanName(raw, fallback) {
   const n = String(raw ?? '')
@@ -35,7 +45,7 @@ export class RoomHub {
   }
 
   /** client: { id, send(msg) }. Returns the room. */
-  create(client, { role = 'player', name, booth = false, expected = null } = {}) {
+  create(client, { role = 'player', name, booth = false, expected = null, rules = null } = {}) {
     this.leave(client);
     const code = this.newCode();
     const reserved = booth && Array.isArray(expected)
@@ -50,13 +60,16 @@ export class RoomHub {
       created: this.now(),
       booth: Boolean(booth && reserved?.length === 2),
       expected: reserved?.length === 2 ? reserved : null,
+      rules: booth ? cleanBoothRules(rules ?? {}) : null,
+      callDeadline: null,
     };
+    if (room.booth) room.callDeadline = this.now() + room.rules.lobbyReadySeconds * 1000;
     this.rooms.set(code, room);
     if (role === 'screen') {
       room.screens.add(client);
       client.room = room;
       client.side = -1;
-      client.send({ t: 'room', code, you: -1, booth: room.booth, expected: room.expected });
+      client.send({ t: 'room', code, you: -1, booth: room.booth, expected: room.expected, rules: room.rules, callDeadline: room.callDeadline });
     } else this.sit(room, client, 0, name);
     this.broadcastLobby(room);
     return room;
@@ -71,7 +84,7 @@ export class RoomHub {
       room.screens.add(client);
       client.room = room;
       client.side = -1;
-      client.send({ t: 'room', code: room.code, you: -1, booth: room.booth, expected: room.expected });
+      client.send({ t: 'room', code: room.code, you: -1, booth: room.booth, expected: room.expected, rules: room.rules, callDeadline: room.callDeadline });
       if (room.playing) client.send(room.startMsg); // a screen can watch from the next frame on
       return this.broadcastLobby(room);
     }
@@ -100,7 +113,7 @@ export class RoomHub {
     room.seats[side] = { client, name: cleanName(name, `P${side + 1}`), fighter: null, ready: false };
     client.room = room;
     client.side = side;
-    client.send({ t: 'room', code: room.code, you: side, booth: room.booth, expected: room.expected });
+    client.send({ t: 'room', code: room.code, you: side, booth: room.booth, expected: room.expected, rules: room.rules, callDeadline: room.callDeadline });
   }
 
   pick(client, { fighter, ready, name } = {}) {
@@ -116,6 +129,7 @@ export class RoomHub {
 
   start(room) {
     room.playing = true;
+    room.callDeadline = null;
     room.match += 1;
     room.startMsg = {
       t: 'start',
@@ -126,10 +140,12 @@ export class RoomHub {
       seed: Math.floor(this.rng() * 2 ** 31),
       booth: room.booth,
       expected: room.expected,
+      rules: room.rules,
     };
     room.inputs = []; // kept so a screen that joins late could catch up
     for (const s of room.seats) s.ready = false;
     this.send(room, room.startMsg);
+    this.broadcastLobby(room);
   }
 
   /** Relay one input frame to everyone else in the room. */
@@ -157,24 +173,25 @@ export class RoomHub {
    * the champion phone is invited straight into it, and the loser is sent out
    * to the queue. The challenger scans the new QR shown on the big screen.
    */
-  advanceBooth(client, { expected = null, champion = null } = {}) {
+  advanceBooth(client, { expected = null, champion = null, keep = null, rules = null, reason = null } = {}) {
     const old = client.room;
     if (!old?.booth || client.side !== -1) return client.send({ t: 'error', code: 'booth-screen-only', msg: 'Only the booth screen can open the next KOTH room.' });
     const reserved = Array.isArray(expected) ? expected.slice(0, 2).map((n, i) => cleanName(n, `P${i + 1}`)) : [];
     if (reserved.length !== 2) return client.send({ t: 'error', code: 'booth-waiting', msg: 'Waiting for the next challenger.' });
     const oldSeats = old.seats.map((s) => s && { client: s.client, name: s.name });
     const champ = cleanName(champion, reserved[0]);
+    const keepNames = new Set((Array.isArray(keep) ? keep : [champ]).map((n) => cleanName(n, '')).filter((n) => reserved.includes(n)));
     // Detach the screen first so create() does not broadcast a half-empty old lobby.
     old.screens.delete(client);
     client.room = null;
     client.side = undefined;
-    const room = this.create(client, { role: 'screen', booth: true, expected: reserved });
+    const room = this.create(client, { role: 'screen', booth: true, expected: reserved, rules: rules ?? old.rules });
     for (const seat of oldSeats) {
       if (!seat) continue;
-      if (seat.name === champ && reserved.includes(seat.name)) {
+      if (keepNames.has(seat.name)) {
         seat.client.send({ t: 'booth-next', code: room.code, name: seat.name, expected: reserved });
       } else {
-        seat.client.send({ t: 'booth-out', name: seat.name, champion: champ, expected: reserved });
+        seat.client.send({ t: 'booth-out', name: seat.name, champion: champ, expected: reserved, reason });
       }
     }
     if (old.seats.every((s) => s === null) && old.screens.size === 0) this.rooms.delete(old.code);
@@ -182,14 +199,16 @@ export class RoomHub {
   }
 
   /** Booth watcher releases the loser while the champion waits for a challenger. */
-  releaseBoothLoser(client, { champion = null } = {}) {
+  releaseBoothLoser(client, { champion = null, keep = null, reason = null } = {}) {
     const room = client.room;
     if (!room?.booth || client.side !== -1) return;
     const champ = cleanName(champion, '');
+    const keepNames = new Set((Array.isArray(keep) ? keep : [champ]).map((n) => cleanName(n, '')).filter(Boolean));
     room.playing = false;
+    room.callDeadline = null;
     room.seats.forEach((seat, side) => {
-      if (!seat || seat.name === champ) return;
-      seat.client.send({ t: 'booth-out', name: seat.name, champion: champ, expected: null });
+      if (!seat || keepNames.has(seat.name)) return;
+      seat.client.send({ t: 'booth-out', name: seat.name, champion: champ, expected: null, reason });
       seat.client.room = null;
       seat.client.side = undefined;
       room.seats[side] = null;
@@ -221,6 +240,9 @@ export class RoomHub {
       playing: room.playing,
       booth: room.booth,
       expected: room.expected,
+      rules: room.rules,
+      callDeadline: room.callDeadline,
+      serverNow: this.now(),
       screens: room.screens.size,
       seats: room.seats.map((s) => (s ? { name: s.name, fighter: s.fighter, ready: s.ready } : null)),
     };

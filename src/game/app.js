@@ -37,7 +37,7 @@ import { runAction as runActionImpl } from './app-actions.js';
 import { endBoothMatchNow as endBoothMatchNowImpl, linkState as linkStateImpl, onLinkChange as onLinkChangeImpl, operatorCommand as operatorCommandImpl } from './operator-commands.js';
 import { endAttract as endAttractImpl, endAttractDemoOnly as endAttractDemoOnlyImpl, startDemo as startDemoImpl, tickAttract as tickAttractImpl } from './attract-controller.js';
 import { buildCards as buildCardsImpl, confetti as confettiImpl, openCards as openCardsImpl, renderCards as renderCardsImpl, renderDebrief as renderDebriefImpl, showWinner as showWinnerImpl } from './winner-screen.js';
-import { advanceBoothAfterWinner as advanceBoothAfterWinnerImpl, forceEndBooth as forceEndBoothImpl, onBoothRoomChange as onBoothRoomChangeImpl, onBoothRoomLost as onBoothRoomLostImpl, openBoothRoom as openBoothRoomImpl, prepareBoothNetFight as prepareBoothNetFightImpl, renderBoothRoom as renderBoothRoomImpl, startLocalFallbackBoothMatch as startLocalFallbackBoothMatchImpl, syncBoothRoom as syncBoothRoomImpl } from './booth-room-controller.js';
+import { advanceBoothAfterWinner as advanceBoothAfterWinnerImpl, forceEndBooth as forceEndBoothImpl, onBoothRoomChange as onBoothRoomChangeImpl, onBoothRoomLost as onBoothRoomLostImpl, openBoothRoom as openBoothRoomImpl, prepareBoothNetFight as prepareBoothNetFightImpl, renderBoothRoom as renderBoothRoomImpl, startLocalFallbackBoothMatch as startLocalFallbackBoothMatchImpl, syncBoothRoom as syncBoothRoomImpl, tickBoothLobby as tickBoothLobbyImpl } from './booth-room-controller.js';
 
 const STEP_MS = 1000 / FPS;
 const VS_SPLASH_MS = 1700;
@@ -330,6 +330,7 @@ export class App {
     this.mode = 'net';
     if (!prepareBoothNetFightImpl(this, msg, side)) return;
     this.netNames = msg.names;
+    this.netRules = msg.rules ?? null;
     this.netMatch = msg.match;
     this.lockstep = new Lockstep({ side, delay: msg.delay, match: msg.match, send: (m) => client.send(m) });
     this.startVs(msg.picks);
@@ -427,6 +428,7 @@ export class App {
       labels: labels ?? this.playerLabels(),
       net: this.mode === 'net' ? this.lockstep : null,
       settings: this.settings,
+      ruleset: this.boothMatch || this.boothNet ? (this.netRules ?? this.booth.rules) : null,
       onEvent: (e) => {
         if (e.type === 'announce') this.link.post({ type: 'announce', e });
         if (e.type === 'roundEnd') this.bus.emit('roundEnd', e);
@@ -606,6 +608,7 @@ export class App {
 
   frame(now) {
     this.link.checkLink();
+    tickBoothLobbyImpl(this);
     this.doc.body.classList.toggle('booth-match', this.boothMatch !== null);
     if (this.linked && this.scene && this.screen === 'fight' && now - (this.lastFrameSent ?? 0) > 33) {
       this.lastFrameSent = now;

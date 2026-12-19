@@ -31,6 +31,10 @@ export class RoomScreen {
     this.ready = false;
     this.booth = false;
     this.expected = null;
+    this.rules = null;
+    this.callDeadline = null;
+    this.serverOffset = 0;
+    this.countdownTimer = setInterval(() => { if (this.booth && this.inRoom && !this.lobby?.playing) this.render(); }, 500);
     try { this.name = (localStorage.getItem(NAME_KEY) || '').slice(0, 10); } catch { this.name = ''; }
     this.$('#room-name').value = this.name;
     this.$('#room-name').addEventListener('change', (e) => this.setName(e.target.value));
@@ -93,20 +97,22 @@ export class RoomScreen {
     if (!(await this.connect())) return false;
     this.booth = Boolean(opts.booth);
     this.expected = opts.expected ?? null;
-    this.client.send({ t: 'create', role, name: this.name, booth: this.booth, expected: this.expected });
+    this.rules = opts.rules ?? this.rules;
+    this.client.send({ t: 'create', role, name: this.name, booth: this.booth, expected: this.expected, rules: this.rules });
     return true;
   }
 
   /** Booth big screen: reserve the next KOTH pair in a fresh QR room. */
-  async createBooth(expected) {
-    return this.create('screen', { booth: true, expected });
+  async createBooth(expected, rules = null) {
+    return this.create('screen', { booth: true, expected, rules });
   }
 
   /** Booth big screen after a result: champion auto-invited, loser sent out. */
-  advanceBooth(expected, champion) {
+  advanceBooth(expected, champion, opts = {}) {
     if (!this.client?.open || this.side !== -1) return false;
     this.expected = expected;
-    this.client.send({ t: 'booth-advance', expected, champion });
+    this.rules = opts.rules ?? this.rules;
+    this.client.send({ t: 'booth-advance', expected, champion, keep: opts.keep, rules: this.rules, reason: opts.reason });
     return true;
   }
 
@@ -132,6 +138,8 @@ export class RoomScreen {
     this.ready = false;
     this.booth = false;
     this.expected = null;
+    this.rules = null;
+    this.callDeadline = null;
     this.render();
     this.app.onBoothRoomChange?.(this);
   }
@@ -189,6 +197,8 @@ export class RoomScreen {
         this.ready = false;
         this.booth = Boolean(m.booth);
         this.expected = m.expected ?? this.expected;
+        this.rules = m.rules ?? this.rules;
+        this.callDeadline = m.callDeadline ?? null;
         if (this.booth && this.side >= 0 && this.expected?.[this.side]) this.name = this.expected[this.side];
         history.replaceState(null, '', `${location.pathname}?room=${m.code}${this.booth ? '&booth=1' : ''}`);
         this.app.onBoothRoomChange?.(this);
@@ -197,6 +207,9 @@ export class RoomScreen {
         this.lobby = m;
         this.booth = Boolean(m.booth);
         this.expected = m.expected ?? this.expected;
+        this.rules = m.rules ?? this.rules;
+        this.callDeadline = m.callDeadline ?? null;
+        if (m.serverNow) this.serverOffset = m.serverNow - Date.now();
         this.app.onBoothRoomChange?.(this);
         if (this.side >= 0) {
           const me = m.seats[this.side];
@@ -226,7 +239,7 @@ export class RoomScreen {
         this.leave();
         this.app.mode = 'cpu';
         this.app.showScreen('room');
-        this.error(`${m.champion} stays champion. Join the booth line again for another turn.`);
+        this.error(m.reason === 'lobby-timeout' ? 'READY time ran out. You were moved in the booth line; check the big screen.' : `${m.champion} stays champion. Join the booth line again for another turn.`);
         return;
       case 'error':
         this.error(m.msg);
@@ -309,6 +322,10 @@ export class RoomScreen {
     else if (this.lobby?.playing) st = 'Fight in progress…';
     else if (player) st = this.ready ? 'Waiting for the other player…' : this.fighter ? 'Tap READY when you are set.' : 'Pick your fighter.';
     else st = 'Fight starts when both players are ready.';
+    if (this.booth && this.callDeadline && !this.lobby?.playing) {
+      const left = Math.max(0, Math.ceil((this.callDeadline - (Date.now() + this.serverOffset)) / 1000));
+      st = `NEXT PLAYER · READY in ${left}s · ${st}`;
+    }
     this.status(st);
   }
 }

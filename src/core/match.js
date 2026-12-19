@@ -5,7 +5,7 @@
 // drains them after every step. Future features (queue, leaderboard, QR card)
 // can listen for 'roundEnd' and 'matchEnd' events without touching this file.
 
-import { FPS, PHASE_FRAMES, ROUND_SECONDS, ROUNDS_TO_WIN } from './config.js';
+import { FPS, PHASE_FRAMES, ROUND_SECONDS, ROUNDS_TO_WIN, RULES, normalizeBoothTiming } from './config.js';
 import { MOVES, attackHitbox, boxesOverlap, hurtbox, resolveHit } from './combat.js';
 import {
   EMPTY_INPUT,
@@ -34,11 +34,14 @@ function newCombo() { return { count: 0, damage: 0, timer: 0 }; }
 export function createMatch({
   p1,
   p2,
-  roundsToWin = ROUNDS_TO_WIN,
-  roundSeconds = ROUND_SECONDS,
+  ruleset = null,
+  roundsToWin = ruleset?.roundsToWin ?? ROUNDS_TO_WIN,
+  roundSeconds = ruleset?.roundSeconds ?? ROUND_SECONDS,
+  maxMatchSeconds = ruleset?.maxMatchSeconds ?? 0,
+  suddenDeathSeconds = ruleset?.suddenDeathSeconds ?? 0,
 } = {}) {
   const match = {
-    config: { p1, p2, roundsToWin, roundSeconds },
+    config: { p1, p2, roundsToWin, roundSeconds, maxMatchSeconds, suddenDeathSeconds },
     fighters: [createFighter(getFighterDef(p1), 0), createFighter(getFighterDef(p2), 1)],
     round: 1,
     wins: [0, 0],
@@ -54,6 +57,10 @@ export function createMatch({
     combos: [newCombo(), newCombo()], // spectator combo counter per side
     events: [],
     frame: 0,
+    elapsedFrames: 0,
+    suddenDeath: false,
+    suddenDeathFrames: 0,
+    suddenHitWinner: null,
   };
   emit(match, { type: 'vsIntro', fighters: [p1, p2] });
   return match;
@@ -175,6 +182,7 @@ function applyResolvedHit(match, attacker, defender, hit, sparkX, sparkY) {
   }
   as.damage += hit.damage;
   ds.taken += hit.damage;
+  if (match.suddenDeath && !hit.blocked && match.suddenHitWinner === null) match.suddenHitWinner = attacker.side;
   emit(match, {
     type: 'hit',
     side: defender.side,
@@ -292,6 +300,51 @@ function updateProjectiles(match) {
   }
 }
 
+export function boothMatchRules(raw = {}) {
+  return normalizeBoothTiming(raw);
+}
+
+export function suddenDeathWinner(match) {
+  const score = match.fighters.map((f, i) => match.wins[i] * 100 + Math.max(0, f.hp) / Math.max(1, f.maxHp) * 100);
+  if (score[0] !== score[1]) return score[0] > score[1] ? 0 : 1;
+  if (match.stats[0].damage !== match.stats[1].damage) return match.stats[0].damage > match.stats[1].damage ? 0 : 1;
+  if (match.stats[0].taken !== match.stats[1].taken) return match.stats[0].taken < match.stats[1].taken ? 0 : 1;
+  return 0; // deterministic final tie-break: booth mode never draws
+}
+
+function finishSuddenDeath(match, winner, reason = 'sudden') {
+  match.projectiles = [];
+  match.combos = [newCombo(), newCombo()];
+  match.wins[winner] = Math.max(match.wins[winner], match.config.roundsToWin);
+  match.winner = winner;
+  match.roundResult = { winner, reason, perfect: false };
+  match.roundHistory.push({ round: match.round, winner, reason });
+  emit(match, { type: 'announce', text: `${match.fighters[winner].def.name} WINS`, style: 'win', frames: PHASE_FRAMES.matchOver });
+  emit(match, { type: 'sfx', name: 'win' });
+  emit(match, { type: 'matchEnd', winner, wins: [...match.wins], reason });
+  setPhase(match, 'matchOver');
+}
+
+function enterSuddenDeath(match) {
+  if (match.suddenDeath || match.winner !== null) return false;
+  if (match.phase === 'roundOver' && decideMatchWinner(match.wins, match.config.roundsToWin) !== null) return false;
+  match.suddenDeath = true;
+  match.suddenDeathFrames = Math.max(1, Math.round((match.config.suddenDeathSeconds || RULES.booth.suddenDeathSeconds) * FPS));
+  match.timerFrames = match.suddenDeathFrames;
+  match.projectiles = [];
+  match.combos = [newCombo(), newCombo()];
+  match.hitstop = 0;
+  for (const f of match.fighters) {
+    if (f.hp <= 0) f.hp = 1;
+    if (f.state === 'ko' || f.state === 'win') { f.state = 'idle'; f.stateFrame = 0; f.stun = 0; f.vx = 0; f.vy = 0; f.y = 0; }
+  }
+  setPhase(match, 'fighting');
+  emit(match, { type: 'announce', text: 'SUDDEN DEATH', style: 'ko', frames: 90 });
+  emit(match, { type: 'sfx', name: 'fight' });
+  emit(match, { type: 'suddenDeath', seconds: match.config.suddenDeathSeconds || RULES.booth.suddenDeathSeconds });
+  return true;
+}
+
 function endRound(match, reason) {
   match.projectiles = [];
   match.combos = [newCombo(), newCombo()];
@@ -345,6 +398,9 @@ function finishRoundOver(match) {
  */
 export function stepMatch(match, inputs = [EMPTY_INPUT, EMPTY_INPUT]) {
   match.frame += 1;
+  if (match.phase !== 'done' && match.phase !== 'matchOver') match.elapsedFrames += 1;
+  const capFrames = Math.round((match.config.maxMatchSeconds || 0) * FPS);
+  if (capFrames && !match.suddenDeath && match.elapsedFrames >= capFrames && enterSuddenDeath(match)) return;
 
   switch (match.phase) {
     case 'intro':
@@ -371,7 +427,13 @@ export function stepMatch(match, inputs = [EMPTY_INPUT, EMPTY_INPUT]) {
       for (const c of match.combos) if (c.timer > 0 && --c.timer === 0) { c.count = 0; c.damage = 0; }
       match.timerFrames = Math.max(0, match.timerFrames - 1);
       const [a, b] = match.fighters;
-      if (a.hp <= 0 || b.hp <= 0) endRound(match, 'ko');
+      if (match.suddenDeath) {
+        match.suddenDeathFrames = Math.max(0, match.suddenDeathFrames - 1);
+        match.timerFrames = match.suddenDeathFrames;
+        if (match.suddenHitWinner !== null) finishSuddenDeath(match, match.suddenHitWinner, 'sudden-hit');
+        else if (a.hp <= 0 || b.hp <= 0) finishSuddenDeath(match, a.hp <= 0 && b.hp <= 0 ? suddenDeathWinner(match) : a.hp <= 0 ? 1 : 0, 'sudden-ko');
+        else if (match.suddenDeathFrames <= 0) finishSuddenDeath(match, suddenDeathWinner(match), 'sudden-time');
+      } else if (a.hp <= 0 || b.hp <= 0) endRound(match, 'ko');
       else if (match.timerFrames <= 0) endRound(match, 'time');
       return;
     }

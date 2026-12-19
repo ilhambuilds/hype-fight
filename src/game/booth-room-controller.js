@@ -35,8 +35,11 @@ export function renderBoothRoom(app) {
   const seats = room?.lobby?.seats ?? [null, null];
   let status = state.status;
   if (pair && code) {
+    app.booth.ensureLobbyCall();
+    const deadline = room.callDeadline ?? app.booth.booth.lobbyCall?.deadline;
+    const left = deadline ? Math.max(0, Math.ceil((deadline - (Date.now() + (room.serverOffset ?? 0))) / 1000)) : 20;
     const seatText = pair.map((name, i) => `${name}: ${seats[i] ? (seats[i].ready ? 'READY' : 'CONNECTED') : 'SCAN QR'}`).join(' · ');
-    status = `${pair[0]} vs ${pair[1]}. Each player scans with their own phone and enters their queue name. ${seatText}`;
+    status = `NEXT PLAYER · READY in ${left}s · ${pair[0]} vs ${pair[1]}. Each player scans with their own phone and enters their queue name. ${seatText}`;
   } else if (pair) {
     status = `${pair[0]} vs ${pair[1]}. Opening the booth QR room…`;
   } else if (app.booth.booth.champion) {
@@ -76,8 +79,8 @@ export async function syncBoothRoom(app, { force = false } = {}) {
     // the champion reconnects by scanning the new QR with their queue name.
     const canAdvance = app.room.booth && app.room.side === -1 && app.room.client?.open;
     const ok = canAdvance
-      ? app.room.advanceBooth(pair, app.booth.booth.champion)
-      : await app.room.createBooth(pair);
+      ? app.room.advanceBooth(pair, app.booth.booth.champion, { rules: app.booth.rules })
+      : await app.room.createBooth(pair, app.booth.rules);
     if (!ok) state.status = 'Could not reach the booth room server. Run npm start on this laptop and keep phones on the same hotspot/Wi-Fi.';
     return ok;
   } finally {
@@ -161,7 +164,7 @@ export async function advanceBoothAfterWinner(app) {
   app.openBooth();
   if (pair) {
     if (app.room?.booth && app.room.side === -1 && app.room.client?.open) {
-      app.room.advanceBooth(pair, app.booth.booth.champion);
+      app.room.advanceBooth(pair, app.booth.booth.champion, { rules: app.booth.rules });
       renderBoothRoom(app);
       return true;
     }
@@ -170,13 +173,43 @@ export async function advanceBoothAfterWinner(app) {
   // Champion waits for a challenger: release the loser now, keep the champion
   // phone connected in the old room so it can be invited when a challenger joins.
   if (app.room?.booth && app.room.side === -1 && app.room.client?.open) {
-    app.room.client.send({ t: 'booth-release', champion: app.booth.booth.champion });
+    app.room.client.send({ t: 'booth-release', champion: app.booth.booth.champion, keep: [app.booth.booth.champion].filter(Boolean) });
   }
   state.status = app.booth.booth.champion
     ? `${app.booth.booth.champion} stays champion and waits for the next challenger.`
     : 'The throne is open. Join the line to play.';
   renderBoothRoom(app);
   return true;
+}
+
+/** Enforce the 20-second READY call on the watcher screen. */
+export function tickBoothLobby(app, now = Date.now()) {
+  const state = boothRoomState(app);
+  if (app.screen !== 'booth' || app.boothMatch || app.room?.lobby?.playing || state.timeoutHandling) return null;
+  const pair = app.booth.expectedPair();
+  if (!pair || !app.room?.booth || app.room.side !== -1 || !app.room.code) return null;
+  app.booth.ensureLobbyCall(now);
+  const deadline = app.room.callDeadline ? app.room.callDeadline - (app.room.serverOffset ?? 0) : app.booth.booth.lobbyCall?.deadline;
+  if (!deadline || now < deadline) { renderBoothRoom(app); return null; }
+  const readyNames = pair.filter((name, i) => app.room.lobby?.seats?.[i]?.ready);
+  const result = app.booth.applyLobbyTimeout(readyNames, Math.max(now, app.booth.booth.lobbyCall?.deadline ?? now));
+  if (!result) return null;
+  state.timeoutHandling = true;
+  const nextPair = app.booth.expectedPair();
+  state.status = result.removed.length
+    ? `${result.removed.join(', ')} missed READY twice and left the line.`
+    : `${result.skipped.join(', ')} missed READY and moved to the back of the line.`;
+  try {
+    if (nextPair && app.room.client?.open) {
+      app.room.advanceBooth(nextPair, app.booth.booth.champion, { keep: readyNames, rules: app.booth.rules, reason: 'lobby-timeout' });
+    } else if (app.room.client?.open) {
+      app.room.client.send({ t: 'booth-release', champion: app.booth.booth.champion, keep: readyNames, reason: 'lobby-timeout' });
+    }
+  } finally {
+    state.timeoutHandling = false;
+    renderBoothRoom(app);
+  }
+  return result;
 }
 
 /** Operator force-end/cancel: no result, no streak or leaderboard change. */

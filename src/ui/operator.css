@@ -146,3 +146,5 @@ input[type=checkbox] { width: 22px; height: 22px; min-height: 0; accent-color: v
   .tabs { grid-template-columns: repeat(2, 1fr); }
   .row-btns .btn { flex: 1 1 120px; }
 }
+
+.queue small { color: var(--muted); font-size: 10px; white-space: nowrap; }
