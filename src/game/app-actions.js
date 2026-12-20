@@ -2,6 +2,7 @@
 import { playSfx } from '../audio/sfx.js';
 import { hasPin } from '../booth/pin.js';
 import { historyToCsv } from '../booth/history.js';
+import { diagnosticsJson } from '../booth/diagnostics.js';
 import { downloadText } from '../ui/download.js';
 import { appLink } from '../ui/app-link.js';
 
@@ -35,6 +36,7 @@ export function runAction(app, action, btn = null) {
     'card-mode': () => app.renderCards(btn?.dataset.mode),
     'csv-board': () => downloadText(`hypefight-leaderboard-${stamp()}.csv`, app.booth.boardCsv()),
     'csv-matches': () => downloadText(`hypefight-matches-${stamp()}.csv`, historyToCsv(app.booth.history)),
+    'diagnostics-json': () => downloadText(`hypefight-diagnostics-${stamp()}.json`, diagnosticsJson({ history: app.booth.history, board: app.booth.board, booth: app.booth.booth, rules: app.booth.rules }), 'application/json'),
     'pick-arena': () => app.setArenaTheme(btn?.dataset.theme),
     'mode-cpu': () => app.openSelect('cpu'),
     'mode-versus': () => app.guardSameScreenVersus() && app.openSelect('versus'),

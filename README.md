@@ -1,11 +1,11 @@
 # HYPE FIGHT
 
-> **Status (2026-12-19)**
+> **Status (2026-12-21)**
 > - Zero setup: static preview and ZERO-SETUP LOCAL KOTH on one PC screen work from https://hype-fight-preview.pages.dev/
 > - Needs local server: QR phone rooms require `npm start` on the booth laptop plus both phones on the same hotspot/Wi-Fi
 > - Physically tested: Ilham's Infinix portrait screenshots and playtest feedback drove the portrait/platform fixes
 > - Not yet proven: two real phones, real QR camera scan, hotspot/firewall, gamepad, booth audio, long booth session
-> - Tests: `npm test` 181/181 pass; public repo https://github.com/ilhambuilds/hype-fight ; Devpost not submitted yet
+> - Tests: `npm test` 184/184 pass; public repo https://github.com/ilhambuilds/hype-fight ; Devpost not submitted yet
 
 A retro arcade 2D fighting game prototype for a Cloud9 x JetBrains Category 3 event booth.
 
@@ -28,11 +28,11 @@ Prototype, public repository: https://github.com/ilhambuilds/hype-fight
 - Static preview (UI/playtest only; booth QR rooms need the local server): https://hype-fight-preview.pages.dev/
 - Bash.tv Space: https://bash.tv/chat/03hfl0xpgis1ctush8d092fu1
 
-The game source in this repository includes booth QR-room KOTH queue, hidden operator panel, offline leaderboard, QR winner card and phone-vs-phone server. Run locally with `npm start`, test with `npm test` (181 tests).
+The game source in this repository includes booth QR-room KOTH queue, hidden operator panel, offline leaderboard, QR winner card and phone-vs-phone server. Run locally with `npm start`, test with `npm test` (184 tests).
 
 ## Booth QR KOTH
 
-The booth big screen shows the champion, streak, queue and a QR room reserved for the next pair. Each player scans with their own phone, enters their queue name, picks a fighter and readies; each phone shows only that player's controls, and the big screen only watches. The winner stays champion, the loser leaves the seat, and the next challenger is called into a new QR room. A direct rematch cannot bypass the queue. Operator force-end/cancel records no result; CSV and remove stay operator-only. When no room server is reachable, the booth screen shows a clearly labelled ZERO-SETUP LOCAL KOTH fallback for same-PC keyboard/gamepads, so the queue/champion loop still runs from static hosting; QR phone rooms remain the main booth flow when the server is up.
+The booth big screen shows the champion, streak, queue and a QR room reserved for the next pair. Each player scans with their own phone, enters their queue name, picks a fighter and readies; each phone shows only that player's controls, and the big screen only watches. The winner stays champion, the loser leaves the seat, and the next challenger is called into a new QR room. A direct rematch cannot bypass the queue. Operator force-end/cancel records no result; CSV, diagnostics JSON export and remove stay operator-only. When no room server is reachable, the booth screen shows a clearly labelled ZERO-SETUP LOCAL KOTH fallback for same-PC keyboard/gamepads, so the queue/champion loop still runs from static hosting; QR phone rooms remain the main booth flow when the server is up.
 
 Booth Rules keep the line moving: booth/QR KOTH rounds are 35 seconds by default (operator range 20-60), the match decision is capped at 120 seconds (operator range 60-180) followed by 10-second sudden death where the next clean hit wins or wins-plus-HP-percent decides with no draw, called players get a visible 20-second READY countdown on the big screen and phone, a first miss moves to the back of the line and a second miss removes them, and the queue shows an estimated wait from recorded real match durations. Arcade/VS CPU defaults remain 60-second rounds.
 
@@ -81,7 +81,7 @@ Phone detection is a coarse pointer with a short screen side of 600px or less, s
 - Playable prototype: built with the AI bot inside Bash.tv
 - Roster artwork, character sprite sheets, and FOXY announcer voice lines: created with Muse
 - JetBrains WebStorm 2026.3.1: used 2026-12-18 to open, inspect, test and commit the integrated project. Some sessions ran with Ilham's licence active; after a VM replacement the activation was lost and later sessions honestly ran in trial mode, with reactivation still pending (no licence code recorded).
-- Stadium and NEON ARCADE arena polish, booth QR-room KOTH and analog touch controls: implemented by Muse, verified headless with local server end-to-end checks and screenshots in docs/shots/, with the full test suite run in the WebStorm terminal (181/181 current). Physical two-phone, camera-scan, hotspot and Infinix thumb-feel playtests are still pending.
+- Stadium and NEON ARCADE arena polish, booth QR-room KOTH and analog touch controls: implemented by Muse, verified headless with local server end-to-end checks and screenshots in docs/shots/, with the full test suite run in the WebStorm terminal (184/184 current). Physical two-phone, camera-scan, hotspot and Infinix thumb-feel playtests are still pending.
 - Junie and Claude were not used for Hype Fight.
 
 See [docs/WORKFLOW.md](docs/WORKFLOW.md) for the honest workflow record and [docs/ASSETS.md](docs/ASSETS.md) for the asset inventory.

@@ -32,7 +32,7 @@ This document records how Hype Fight was actually made. It is updated as work ha
 ## Remaining before submission
 
 1. Physical booth playtest: two real phones, real QR camera scan, hotspot/firewall, Infinix thumb feel/lag, gamepad and booth audio, with numbers recorded honestly.
-2. Booth rules, diagnostics/playtest export, and long-session stability work from the current plan, each verified before it is claimed.
+2. Trailer/workflow proof and physical playtest numbers (booth rules, diagnostics export and long-session soak are done and tested; see 2026-12-21 entry).
 3. WebStorm licence reactivation with Ilham's offline file (no licence code recorded), then real WebStorm workflow screenshots for the submission.
 4. Trailer/workflow video and Devpost text using only verified facts; Devpost is not submitted yet.
 
@@ -247,3 +247,9 @@ This document records how Hype Fight was actually made. It is updated as work ha
 - Called booth players get a visible 20-second READY countdown on the big screen and on their phone lobby. A first miss moves that player to the back of the line (a champion who misses steps down); a second miss removes them. Ready players keep their place and are invited into the next reserved room when still called.
 - Queue rows on the booth and operator screens show `Estimated wait: ~N min`, calculated from queue position and the average of recorded real booth match durations in history (duration is now stored and exported in the match CSV); before any duration exists the operator match cap is the fallback.
 - Verification: baseline `npm test` 171/171 before the change and 181/181 after, including cap/sudden-death, lobby skip/remove, wait-estimate and room-protocol tests. A deterministic CPU-vs-CPU booth simulation (FOXY vs BRUNO) reached a decision in 52.67 seconds. Local browser check with the real room server showed `NEXT PLAYER · READY in 19s`, queue waits ~0/~2/~3 min and 0 page errors; screenshot `docs/shots/booth-rules-lobby-wait.png`. WebStorm 2026.3.1 was opened on this repo for the task; this fresh profile had no active licence claim, so the session is recorded honestly as trial/unactivated with Ilham's licence reactivation still pending. Physical two-phone READY timeout, QR camera scan, hotspot/firewall, gamepad and booth-audio proof remain open. Devpost not submitted.
+
+## 2026-12-21 diagnostics export and long-session soak (Task 3)
+
+- Operator modal gains DOWNLOAD DIAGNOSTICS JSON (operator-only, next to the CSV downloads): recorded matches, outcome counts, duration average/fastest/slowest from real recorded durations only, fighter pick counts, leaderboard size, queue length, champion/streak and active rules. No estimated or invented numbers.
+- Long-session soak test simulates 1000 booth matches with 12 rotating players: queue stays within its cap, history stays capped at 300 entries, leaderboard holds exactly the 12 players and total recorded wins equal 1000.
+- Verification: `npm test` 184/184 pass (3 new diagnostics/soak tests). Physical two-phone QR scan, hotspot/firewall, gamepad, booth audio and Infinix thumb feel remain unproven. Devpost not submitted; submission remains Ilham's separate decision.
